@@ -24,14 +24,14 @@ export function seasonName(season: number): string {
   return `الموسم ${ORDINALS[season] || season}`;
 }
 
-/** Short corner badge prefix ("ع الماشي ⚡" or "م2") */
+/** Short corner badge prefix ("ع الماشي" or "م2") */
 export function episodeShortPrefix(ep: any): string {
-  return episodeProgram(ep) === 'almashy' ? 'ع الماشي ⚡' : `م${episodeSeason(ep)}`;
+  return episodeProgram(ep) === 'almashy' ? 'ع الماشي' : `م${episodeSeason(ep)}`;
 }
 
-/** Detail header badge prefix ("فيزيوهاية ع الماشي ⚡" or "الموسم الثاني") */
+/** Detail header badge prefix ("فيزيوهاية ع الماشي" or "الموسم الثاني") */
 export function episodeHeaderPrefix(ep: any): string {
-  return episodeProgram(ep) === 'almashy' ? 'فيزيوهاية ع الماشي ⚡' : seasonName(episodeSeason(ep));
+  return episodeProgram(ep) === 'almashy' ? 'فيزيوهاية ع الماشي' : seasonName(episodeSeason(ep));
 }
 
 /** Full label: "فيزيوهاية ع الماشي · الحلقة 1" or "الموسم 2 · الحلقة 1" */
@@ -75,7 +75,7 @@ export function groupEpisodes<T extends { id?: number; _id?: number }>(episodes:
     let group = map.get(key);
     if (!group) {
       const label = program === 'almashy'
-        ? (season > 1 ? `فيزيوهاية ع الماشي ⚡ · م${season}` : 'فيزيوهاية ع الماشي ⚡')
+        ? (season > 1 ? `فيزيوهاية ع الماشي · م${season}` : 'فيزيوهاية ع الماشي')
         : seasonName(season);
       group = { key, program, season, label, episodes: [], latestId: idVal };
       map.set(key, group);

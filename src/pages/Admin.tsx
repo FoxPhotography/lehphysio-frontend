@@ -757,7 +757,7 @@ export const Admin: React.FC<AdminProps> = ({
                         onChange={(e) => setAdminEpisodeForm((p: any) => ({ ...p, program: e.target.value }))}
                         options={[
                           { value: 'podcast', label: 'بودكاست ليه فيزيو؟ 🎙️' },
-                          { value: 'almashy', label: 'فيزيوهاية ع الماشي ⚡' },
+                          { value: 'almashy', label: 'فيزيوهاية ع الماشي' },
                         ]}
                       />
                     </div>
