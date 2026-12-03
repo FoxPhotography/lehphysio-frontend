@@ -4,6 +4,7 @@ import { ArrowRight, MessageCircle, Reply, AtSign, Users, Shield, Smartphone, Sm
 import type { NotificationPreferences } from '../../types';
 import { useNotifications } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';
+import { SoundSettingsPanel } from '../common/SoundSettings';
 
 const PREF_OPTIONS: { key: keyof NotificationPreferences; label: string; description: string; icon: React.ElementType }[] = [
   { key: 'comments', label: 'التعليقات', description: 'لما حد يعلّق على بوستاتك', icon: MessageCircle },
@@ -49,7 +50,7 @@ export const NotificationPreferencesPanel: React.FC = () => {
         <button onClick={() => setShowPreferences(false)} aria-label="رجوع" className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-300 hover:bg-white/5">
           <ArrowRight className="w-6 h-6" />
         </button>
-        <h2 className="text-xl font-black text-white">إعدادات الإشعارات</h2>
+        <h2 className="text-xl font-black text-white">إعدادات الإشعارات والصوت</h2>
       </header>
 
       <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-8 space-y-6">
@@ -90,6 +91,11 @@ export const NotificationPreferencesPanel: React.FC = () => {
               );
             })}
           </div>
+        </section>
+
+        <section>
+          <h3 className="text-xs font-bold text-zinc-500 px-1 mb-2">الصوت والمؤثرات</h3>
+          <SoundSettingsPanel compact />
         </section>
       </div>
     </m.div>

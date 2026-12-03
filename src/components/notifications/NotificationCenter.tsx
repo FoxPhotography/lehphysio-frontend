@@ -161,7 +161,7 @@ export const NotificationCenter: React.FC = () => {
                     )}
                     <button
                       onClick={(e) => { e.stopPropagation(); setShowPreferences(true); }}
-                      aria-label="إعدادات الإشعارات"
+                      aria-label="إعدادات الإشعارات والصوت"
                       className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-300 hover:bg-white/5 active:scale-95 transition"
                     >
                       <Settings className="w-5 h-5" />

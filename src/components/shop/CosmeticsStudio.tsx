@@ -129,7 +129,13 @@ export const CosmeticsStudio: React.FC<Props> = ({ user, showToast, embedded = f
   };
 
   const xp = user?.total_xp || 0;
-  const owned: string[] = user?.unlocked_cosmetics || [];
+  const isStaffCosmeticPass = user?.role === 'admin' || user?.role === 'owner';
+  const owned: string[] = useMemo(() => {
+    const base: string[] = Array.isArray(user?.unlocked_cosmetics) ? user.unlocked_cosmetics : [];
+    if (!isStaffCosmeticPass) return base;
+    const allAllowed = visibleThemes.flatMap((t) => CATEGORY_KEYS.map((c) => cosmeticId(c, t.key)));
+    return Array.from(new Set([...base, ...allAllowed]));
+  }, [user?.unlocked_cosmetics, isStaffCosmeticPass, visibleThemes]);
   const equipped: Look = { ...EMPTY, ...(user?.cosmetics || {}) };
   const cat = COSMETIC_CATEGORIES.find(c => c.key === category);
   const tryOnThemeKey = tryOn?.split(':')[1];
