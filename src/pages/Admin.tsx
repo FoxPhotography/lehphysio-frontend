@@ -30,7 +30,7 @@ import {
   Clock,
   Flame,
 } from 'lucide-react';
-import { episodeLabel, episodeSeason, episodeNumber, groupBySeason } from '../utils/episode';
+import { episodeLabel, episodeSeason, episodeNumber, episodeProgram, episodeShortPrefix, groupEpisodes, type EpisodeProgram } from '../utils/episode';
 import { setFramesCache } from '../utils/helpers';
 import { API_BASE } from '../services/api';
 import { CustomSelect } from '../components/common/CustomSelect';
@@ -364,6 +364,7 @@ export const Admin: React.FC<AdminProps> = ({
   }, [adminSection, auditFilters.action, auditFilters.targetType, auditFilters.dateRange, auditFilters.startDate, auditFilters.endDate]);
 
   const EMPTY_EPISODE = {
+    program: 'podcast' as EpisodeProgram,
     episode_number: '',
     season: '',
     title_ar: '', title_en: '', description: '', thumbnail_url: '',
@@ -407,6 +408,7 @@ export const Admin: React.FC<AdminProps> = ({
     }
 
     const body: any = {
+      program: adminEpisodeForm.program === 'almashy' ? 'almashy' : 'podcast',
       title_ar: adminEpisodeForm.title_ar,
       title_en: adminEpisodeForm.title_en,
       description: adminEpisodeForm.description,
@@ -466,6 +468,7 @@ export const Admin: React.FC<AdminProps> = ({
       if (res.ok) {
         setEditingEpisodeId(episodeId);
         setAdminEpisodeForm({
+          program: episodeProgram(data.episode),
           episode_number: String(episodeNumber(data.episode)),
           season: String(episodeSeason(data.episode)),
           title_ar: data.episode.title_ar || '',
@@ -736,13 +739,28 @@ export const Admin: React.FC<AdminProps> = ({
             />
             <form onSubmit={handleEpisodeSubmit} className="space-y-4">
               {(() => {
-                // Suggest the next slot: latest season (never below 2), next number in it
-                const latestSeason = Math.max(2, ...episodes.map((ep: any) => episodeSeason(ep)));
+                const programVal: EpisodeProgram = adminEpisodeForm.program === 'almashy' ? 'almashy' : 'podcast';
+                const latestSeason = programVal === 'almashy'
+                  ? Math.max(1, ...episodes.filter((ep: any) => episodeProgram(ep) === 'almashy').map((ep: any) => episodeSeason(ep)))
+                  : Math.max(2, ...episodes.filter((ep: any) => episodeProgram(ep) === 'podcast').map((ep: any) => episodeSeason(ep)));
                 const seasonVal = Number(adminEpisodeForm.season) || latestSeason;
-                const nextNum = Math.max(0, ...episodes.filter((ep: any) => episodeSeason(ep) === seasonVal).map((ep: any) => episodeNumber(ep))) + 1;
+                const nextNum = Math.max(0, ...episodes
+                  .filter((ep: any) => episodeProgram(ep) === programVal && episodeSeason(ep) === seasonVal)
+                  .map((ep: any) => episodeNumber(ep))) + 1;
                 const inputCls = "w-full px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white placeholder-zinc-500 text-[13px] focus:outline-none focus:border-orange-500/60 transition-colors font-bold tabular-nums";
                 return (
                   <div className="rounded-xl border border-orange-500/20 bg-orange-500/[0.04] p-3 space-y-2.5">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-zinc-400">البرنامج</label>
+                      <CustomSelect
+                        value={programVal}
+                        onChange={(e) => setAdminEpisodeForm((p: any) => ({ ...p, program: e.target.value }))}
+                        options={[
+                          { value: 'podcast', label: 'بودكاست ليه فيزيو؟ 🎙️' },
+                          { value: 'almashy', label: 'فيزيوهاية ع الماشي ⚡' },
+                        ]}
+                      />
+                    </div>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-zinc-400">الموسم</label>
@@ -752,7 +770,7 @@ export const Admin: React.FC<AdminProps> = ({
                           onChange={(e) => setAdminEpisodeForm((p: any) => ({ ...p, season: e.target.value }))} />
                       </div>
                       <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-zinc-400">رقم الحلقة في الموسم</label>
+                        <label className="text-xs font-bold text-zinc-400">رقم الحلقة</label>
                         <input type="number" min="1" className={inputCls}
                           placeholder={String(nextNum)}
                           value={adminEpisodeForm.episode_number || ''}
@@ -761,7 +779,7 @@ export const Admin: React.FC<AdminProps> = ({
                     </div>
                     {!editingEpisodeId && (
                       <p className="text-2xs text-zinc-500 font-bold">
-                        هتتنشر كـ <span className="text-orange-400">الموسم {seasonVal} · الحلقة {Number(adminEpisodeForm.episode_number) || nextNum}</span> — سيبهم فاضيين وهيتحسبوا لوحدهم. لموسم جديد اكتب رقمه.
+                        هتتنشر كـ <span className="text-orange-400">{episodeLabel({ program: programVal, season: seasonVal, episode_number: Number(adminEpisodeForm.episode_number) || nextNum })}</span> — سيبهم فاضيين وهيتحسبوا لوحدهم.
                       </p>
                     )}
                   </div>
@@ -965,8 +983,8 @@ export const Admin: React.FC<AdminProps> = ({
               <p className="text-center text-zinc-600 text-[13px] py-6">مفيش حلقات منشورة لسه.</p>
             ) : (
               <div className="space-y-2">
-                {groupBySeason(episodes as any[]).flatMap(g => [
-                  <p key={`season-${g.season}`} className="text-2xs font-black text-zinc-500 pt-2 first:pt-0">الموسم {g.season} · {g.episodes.length}</p>,
+                {groupEpisodes(episodes as any[]).flatMap(g => [
+                  <p key={`group-${g.key}`} className="text-2xs font-black text-zinc-500 pt-2 first:pt-0">{g.label} · {g.episodes.length}</p>,
                   ...g.episodes.map((ep: any) => (
                   <div key={ep.id} className="flex items-center gap-3 p-3 rounded-xl bg-white/3 border border-white/8 hover:border-white/12 transition-colors">
                     {ep.thumbnail_url && (
@@ -974,7 +992,7 @@ export const Admin: React.FC<AdminProps> = ({
                     )}
                     <div className="flex-1 min-w-0">
                       <p className="text-[13px] font-bold text-white truncate">
-                        <span className="text-orange-400 me-1.5 font-black tabular-nums">م{episodeSeason(ep)}·ح{episodeNumber(ep)}</span>
+                        <span className="text-orange-400 me-1.5 font-black tabular-nums">{episodeShortPrefix(ep)}·ح{episodeNumber(ep)}</span>
                         {ep.title_ar || ep.title_en}
                       </p>
                       <p className="text-xs text-zinc-500 truncate">
@@ -1156,7 +1174,7 @@ export const Admin: React.FC<AdminProps> = ({
                           {c.type === 'episode' ? (
                             c.episode_id ? (
                               <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-bold">
-                                {(() => { const ep = episodes.find((e: any) => e.id === c.episode_id); return ep ? `م${episodeSeason(ep)}·ح${episodeNumber(ep)}` : `حلقة ${c.episode_id}`; })()}
+                                {(() => { const ep = episodes.find((e: any) => e.id === c.episode_id); return ep ? `${episodeShortPrefix(ep)}·ح${episodeNumber(ep)}` : `حلقة ${c.episode_id}`; })()}
                               </span>
                             ) : (
                               <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-500/10 border border-blue-500/30 text-blue-300 text-xs font-bold">

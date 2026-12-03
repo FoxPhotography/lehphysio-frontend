@@ -28,6 +28,31 @@ const stripEmojis = (str: string) => {
   return str.replace(/[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDD10-\uDDFF]/g, '').trim();
 };
 
+const URL_SPLIT_RE = /(https?:\/\/[^\s]+)/g;
+
+function renderLinkedContent(text: string): React.ReactNode {
+  if (!text) return text;
+  const parts = text.split(URL_SPLIT_RE);
+  return parts.map((part, idx) =>
+    /^https?:\/\/[^\s]+$/i.test(part) ? (
+      <a
+        key={idx}
+        href={part}
+        target="_blank"
+        rel="noopener noreferrer"
+        dir="ltr"
+        onClick={(e) => e.stopPropagation()}
+        onDoubleClick={(e) => e.stopPropagation()}
+        className="text-brand-orange underline underline-offset-2 hover:text-brand-amber break-all font-bold"
+      >
+        {part}
+      </a>
+    ) : (
+      part
+    )
+  );
+}
+
 interface PostCardProps {
   post: any;
   user: any;
@@ -428,7 +453,7 @@ const PostCardImpl: React.FC<PostCardProps> = ({
             )}
 
             <p dir="auto" className="text-xs md:text-sm text-zinc-200 font-medium leading-relaxed mt-3 whitespace-pre-wrap">
-              {post.content}
+              {renderLinkedContent(post.content)}
             </p>
 
             {post.image_url && (

@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { playSound, type SoundEvent } from '../../utils/soundEngine';
 
 interface KittyAuraBackgroundProps {
@@ -85,10 +86,27 @@ export const KittyAuraBackground: React.FC<KittyAuraBackgroundProps> = ({
   const [sleepBounce, setSleepBounce] = useState(0);
   const [moodIdx, setMoodIdx] = useState(0);
   const [bubbleMsg, setBubbleMsg] = useState<{ target: 'float' | 'companion'; text: string } | null>(null);
+  const [bubblePos, setBubblePos] = useState<{ left: number; top: number; placeBelow: boolean } | null>(null);
   const [hearts, setHearts] = useState<BurstHeart[]>([]);
   const nextId = useRef(1);
   const dozeTimerRef = useRef<number | null>(null);
   const bubbleTimerRef = useRef<number | null>(null);
+  const floatBtnRef = useRef<HTMLButtonElement | null>(null);
+  const companionBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  const computeBubblePos = useCallback((target: 'float' | 'companion') => {
+    const el = target === 'float' ? floatBtnRef.current : companionBtnRef.current;
+    if (!el || typeof window === 'undefined') return null;
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return null;
+    const centerX = rect.left + rect.width / 2;
+    const clampedLeft = Math.min(window.innerWidth - 96, Math.max(96, centerX));
+    // Keep clear of MobileHeader (h-16 = 64px) on <xl viewports; still rendered via fixed portal (z-[9950]) above avatar/frame
+    const topSafe = window.innerWidth < 1280 ? 102 : 46;
+    const placeBelow = rect.top < topSafe;
+    const top = placeBelow ? rect.bottom - 4 : rect.top + 4;
+    return { left: clampedLeft, top, placeBelow };
+  }, []);
 
   useEffect(() => {
     if (interactive) {
@@ -103,8 +121,28 @@ export const KittyAuraBackground: React.FC<KittyAuraBackgroundProps> = ({
     };
   }, [interactive]);
 
+  useEffect(() => {
+    if (!bubbleMsg) {
+      setBubblePos(null);
+      return undefined;
+    }
+    const update = () => {
+      const next = computeBubblePos(bubbleMsg.target);
+      if (next) setBubblePos(next);
+    };
+    update();
+    window.addEventListener('scroll', update, true);
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update, true);
+      window.removeEventListener('resize', update);
+    };
+  }, [bubbleMsg, computeBubblePos]);
+
   const showBubble = (target: 'float' | 'companion', text: string) => {
     setBubbleMsg({ target, text });
+    const pos = computeBubblePos(target);
+    if (pos) setBubblePos(pos);
     if (bubbleTimerRef.current !== null) window.clearTimeout(bubbleTimerRef.current);
     bubbleTimerRef.current = window.setTimeout(() => {
       setBubbleMsg((cur) => (cur?.target === target && cur.text === text ? null : cur));
@@ -188,6 +226,7 @@ export const KittyAuraBackground: React.FC<KittyAuraBackgroundProps> = ({
       {/* Floating Yuumi-style Magical Spellbook Kitty */}
       {interactive ? (
         <button
+          ref={floatBtnRef}
           type="button"
           onClick={handlePetFloat}
           aria-label="دلّع القطة السحرية"
@@ -219,11 +258,6 @@ export const KittyAuraBackground: React.FC<KittyAuraBackgroundProps> = ({
                 </span>
               ))}
           </span>
-          {bubbleMsg?.target === 'float' && (
-            <span className="absolute -bottom-2 start-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-full bg-purple-950/95 border border-amber-300/60 text-[10px] font-black text-amber-200 shadow-lg">
-              {bubbleMsg.text}
-            </span>
-          )}
         </button>
       ) : (
         <div className={density === 'lite' ? 'absolute bottom-1 end-1.5 opacity-95' : 'absolute top-3 start-3 opacity-90'}>
@@ -242,6 +276,7 @@ export const KittyAuraBackground: React.FC<KittyAuraBackgroundProps> = ({
       {density === 'full' && (
         interactive ? (
           <button
+            ref={companionBtnRef}
             type="button"
             onClick={handleTapCompanion}
             aria-label={moodIdx === 0 ? 'صحّي القطة النايمة' : currentMood.alt}
@@ -281,11 +316,6 @@ export const KittyAuraBackground: React.FC<KittyAuraBackgroundProps> = ({
                   </span>
                 ))}
             </span>
-            {bubbleMsg?.target === 'companion' && (
-              <span className="absolute -bottom-2 end-1/2 translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-full bg-purple-950/95 border border-fuchsia-300/60 text-[10px] font-black text-fuchsia-200 shadow-lg z-20">
-                {bubbleMsg.text}
-              </span>
-            )}
           </button>
         ) : (
           <div className="absolute top-3 end-2 opacity-90">
@@ -298,6 +328,38 @@ export const KittyAuraBackground: React.FC<KittyAuraBackgroundProps> = ({
           </div>
         )
       )}
+
+      {/* Portal speech bubble above the kitty, user photo, and avatar frame */}
+      {bubbleMsg && bubblePos && typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed z-[9950] pointer-events-none"
+            style={{
+              left: `${bubblePos.left}px`,
+              top: `${bubblePos.top}px`,
+              transform: bubblePos.placeBelow ? 'translate(-50%, 0)' : 'translate(-50%, -100%)',
+            }}
+          >
+            <div
+              className={`relative whitespace-nowrap px-2.5 py-1 rounded-full bg-purple-950/95 text-[11px] font-black shadow-[0_6px_18px_rgba(0,0,0,0.55)] border ${
+                bubbleMsg.target === 'float'
+                  ? 'border-amber-300/70 text-amber-200'
+                  : 'border-fuchsia-300/70 text-fuchsia-200'
+              }`}
+            >
+              {bubbleMsg.text}
+              <span
+                aria-hidden
+                className={`absolute left-1/2 -translate-x-1/2 w-2 h-2 rotate-45 bg-purple-950 ${
+                  bubblePos.placeBelow ? '-top-1 border-l border-t' : '-bottom-1 border-r border-b'
+                } ${bubbleMsg.target === 'float' ? 'border-amber-300/70' : 'border-fuchsia-300/70'}`}
+              />
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

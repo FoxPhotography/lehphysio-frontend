@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { commentLook, bubbleProps, CommentBubbleLayers, CommentName } from '../components/streak/CommentLook';
-import { episodeNumber, seasonName } from '../utils/episode';
+import { episodeNumber, episodeHeaderPrefix } from '../utils/episode';
 import { formatMentions } from '../utils/mentions';
 import { HighlightWrapper } from '../components/notifications/HighlightWrapper';
 import { useNotifications } from '../context/NotificationContext';
@@ -172,7 +172,7 @@ export const EpisodeDetail: React.FC<EpisodeDetailProps> = ({
         
         <div className="relative z-20 space-y-4">
           <span className="self-start inline-flex items-center rounded-lg overflow-hidden text-2xs font-black border border-white/10 bg-black/50">
-            <span className="px-2.5 py-1 text-zinc-300">{seasonName(Number(episode.season) || 1)}</span>
+            <span className="px-2.5 py-1 text-zinc-300">{episodeHeaderPrefix(episode)}</span>
             <span className="px-2.5 py-1 bg-brand-orange text-black">الحلقة {episodeNumber(episode)}</span>
           </span>
           <div className="space-y-1">
