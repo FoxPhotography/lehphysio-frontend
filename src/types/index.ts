@@ -179,7 +179,8 @@ export type NotificationType =
   | 'user_banned' | 'user_unbanned'
   | 'user_role_updated'
   | 'moderation_post_pending' | 'moderation_post_edited' | 'moderation_suggestion_pending' | 'moderation_report_pending'
-  | 'streak_reminder';
+  | 'streak_reminder'
+  | 'xp_gift';
 
 export interface AppNotification {
   _id: number;

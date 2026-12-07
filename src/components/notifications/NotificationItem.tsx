@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { m, useMotionValue, useTransform, animate, type PanInfo } from 'framer-motion';
 import {
-  MessageCircle, Reply, AtSign, FileText, Tv, Check, X, VolumeX, Volume2, Lock, Unlock, Award, Shield, Flag, Trash2, SmilePlus, Flame,
+  MessageCircle, Reply, AtSign, FileText, Tv, Check, X, VolumeX, Volume2, Lock, Unlock, Award, Shield, Flag, Trash2, SmilePlus, Flame, Gift, Loader2,
 } from 'lucide-react';
 import type { AppNotification, NotificationType } from '../../types';
 import { UserAvatar } from '../UserAvatar';
@@ -12,6 +12,7 @@ interface NotificationItemProps {
   notification: AppNotification;
   onNavigate: (n: AppNotification) => void;
   onDelete: (id: number) => void;
+  onClaim?: (id: number) => Promise<boolean>;
 }
 
 const ICON: Partial<Record<NotificationType, React.ElementType>> = {
@@ -41,6 +42,7 @@ const ICON: Partial<Record<NotificationType, React.ElementType>> = {
   moderation_suggestion_pending: Shield,
   moderation_report_pending: Flag,
   streak_reminder: Flame,
+  xp_gift: Gift,
 };
 
 const SWIPE_DELETE = 96;
@@ -50,7 +52,7 @@ const SWIPE_DELETE = 96;
  * ("**Moemen** علّق على بوستك: …  ·  5د"), unread dot at the end.
  * Swipe sideways on touch to delete; hover shows a delete button on desktop.
  */
-export const NotificationItem: React.FC<NotificationItemProps> = ({ notification, onNavigate, onDelete }) => {
+export const NotificationItem: React.FC<NotificationItemProps> = ({ notification, onNavigate, onDelete, onClaim }) => {
   const { _id, type, is_read, created_at } = notification;
   const d = describe(notification);
   const tone = TONE_STYLE[d.tone];
@@ -59,6 +61,7 @@ export const NotificationItem: React.FC<NotificationItemProps> = ({ notification
   const x = useMotionValue(0);
   const revealOpacity = useTransform(x, [-SWIPE_DELETE, -24, 0, 24, SWIPE_DELETE], [1, 0.2, 0, 0.2, 1]);
   const [removing, setRemoving] = useState(false);
+  const [claiming, setClaiming] = useState(false);
   const dragged = useRef(false);
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
@@ -121,20 +124,66 @@ export const NotificationItem: React.FC<NotificationItemProps> = ({ notification
         </div>
 
         {/* Sentence */}
-        <p className={`flex-1 min-w-0 text-sm leading-snug ${is_read ? 'text-zinc-400' : 'text-zinc-200'}`}>
-          {!d.system && d.actorName && (
-            <bdi className="font-extrabold text-white">{d.actorName}</bdi>
-          )}
-          {d.system && <span className="font-extrabold text-white">ليه فيزيو</span>}{' '}
-          <span>{d.action}</span>
-          {d.snippet && (
-            <>
-              {': '}
-              <bdi dir="auto" className="text-zinc-400 line-clamp-2 inline">«{d.snippet}»</bdi>
-            </>
-          )}{' '}
-          <time dateTime={created_at} className="text-zinc-500 whitespace-nowrap text-xs">· {timeAgo(created_at)}</time>
-        </p>
+        {type === 'xp_gift' ? (
+          <div className="flex-1 min-w-0 space-y-2">
+            <p className={`text-sm leading-snug ${is_read ? 'text-zinc-300' : 'text-zinc-100'}`}>
+              <span className="font-extrabold text-white">ليه فيزيو</span>{' '}
+              <span className="font-bold text-brand-amber">{d.action}</span>
+              {d.snippet && (
+                <span dir="auto" className="block text-xs text-zinc-300 mt-1 leading-relaxed">
+                  {d.snippet}
+                </span>
+              )}
+              <time dateTime={created_at} className="inline-block text-zinc-500 whitespace-nowrap text-xs mt-1">· {timeAgo(created_at)}</time>
+            </p>
+            <div
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
+              className="pt-0.5"
+            >
+              {notification.metadata?.claimed ? (
+                <span className="bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-black px-3 py-1.5 rounded-xl inline-flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5" />
+                  <span>تم استلام +{Number(notification.metadata?.xp_amount || 0).toLocaleString('en-US')} XP</span>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  disabled={claiming || !onClaim}
+                  onClick={async (e) => {
+                    e.stopPropagation();
+                    if (!onClaim || claiming) return;
+                    setClaiming(true);
+                    try {
+                      await onClaim(_id);
+                    } finally {
+                      setClaiming(false);
+                    }
+                  }}
+                  className="bg-gradient-to-r from-brand-orange to-brand-amber text-black font-black text-xs px-4 py-2 rounded-xl shadow-md hover:brightness-105 active:scale-95 transition cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60"
+                >
+                  {claiming ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Gift className="w-3.5 h-3.5" />}
+                  <span>Redeem · استلم +{Number(notification.metadata?.xp_amount || 0).toLocaleString('en-US')} XP</span>
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <p className={`flex-1 min-w-0 text-sm leading-snug ${is_read ? 'text-zinc-400' : 'text-zinc-200'}`}>
+            {!d.system && d.actorName && (
+              <bdi className="font-extrabold text-white">{d.actorName}</bdi>
+            )}
+            {d.system && <span className="font-extrabold text-white">ليه فيزيو</span>}{' '}
+            <span>{d.action}</span>
+            {d.snippet && (
+              <>
+                {': '}
+                <bdi dir="auto" className="text-zinc-400 line-clamp-2 inline">«{d.snippet}»</bdi>
+              </>
+            )}{' '}
+            <time dateTime={created_at} className="text-zinc-500 whitespace-nowrap text-xs">· {timeAgo(created_at)}</time>
+          </p>
+        )}
 
         {/* Unread dot / desktop delete */}
         <div className="shrink-0 w-6 flex items-center justify-center">

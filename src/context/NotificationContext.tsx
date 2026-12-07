@@ -4,6 +4,7 @@ import { useSocket } from './SocketContext';
 import { notificationService } from '../services/notificationService';
 import { feedCacheService } from '../services/feedCacheService';
 import { playChatSound } from '../utils/helpers';
+import { playSound } from '../utils/soundEngine';
 import { usePresenceOptional } from './PresenceContext';
 import type { AppNotification, NotificationPreferences, NotificationPagination } from '../types';
 
@@ -25,6 +26,7 @@ interface NotificationContextType {
   markAllAsRead: () => Promise<void>;
   clearRead: () => Promise<void>;
   softDelete: (id: number) => Promise<void>;
+  claimNotificationReward: (id: number) => Promise<boolean>;
   setFilter: (filter: 'all' | 'unread' | 'mentions' | 'comments' | 'posts' | 'moderation') => void;
   updatePreferences: (prefs: Partial<NotificationPreferences>) => Promise<void>;
   setIsOpen: (open: boolean) => void;
@@ -258,8 +260,49 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }
   }, [token]);
 
+  const claimNotificationReward = useCallback(async (id: number): Promise<boolean> => {
+    if (!token) return false;
+    try {
+      const res = await notificationService.claimReward(id, token);
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data?.error || 'حصلت مشكلة أثناء استلام الهدية.');
+        return false;
+      }
+      let wasUnread = false;
+      setNotifications(prev => prev.map(n => {
+        if (n._id !== id) return n;
+        if (!n.is_read) wasUnread = true;
+        return {
+          ...n,
+          is_read: true,
+          metadata: {
+            ...(n.metadata || {}),
+            claimed: true,
+            claimed_at: data.notification?.metadata?.claimed_at || new Date().toISOString()
+          }
+        };
+      }));
+      if (wasUnread) {
+        setUnreadCount(prev => Math.max(0, prev - 1));
+      }
+      playSound('jackpot');
+      await fetchUserProfile();
+      showToast(`مبروك! استلمت +${Number(data.xp_earned).toLocaleString('en-US')} XP 🎉`);
+      return true;
+    } catch (err) {
+      console.error('Error claiming notification reward:', err);
+      showToast('حصلت مشكلة أثناء استلام الهدية.');
+      return false;
+    }
+  }, [token, fetchUserProfile, showToast]);
+
   // Navigate to notification target (deep linking)
   const navigateToTarget = useCallback((notification: AppNotification) => {
+    if (notification.type === 'xp_gift' && !notification.metadata?.claimed) {
+      return;
+    }
+
     // Mark as read first
     if (!notification.is_read) {
       markAsRead(notification._id);
@@ -354,7 +397,8 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       case 'user_unmuted':
       case 'user_banned':
       case 'user_unbanned':
-      case 'user_role_updated': {
+      case 'user_role_updated':
+      case 'xp_gift': {
         changePage('profile');
         break;
       }
@@ -595,6 +639,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     markAllAsRead,
     clearRead,
     softDelete,
+    claimNotificationReward,
     setFilter,
     updatePreferences,
     setIsOpen,

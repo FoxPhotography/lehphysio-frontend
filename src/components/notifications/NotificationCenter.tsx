@@ -60,7 +60,7 @@ const RowSkeleton = () => (
 export const NotificationCenter: React.FC = () => {
   const {
     notifications, isLoading, hasMore, activeFilter, isOpen, showPreferences, unreadCount,
-    loadMore, markAllAsRead, clearRead, softDelete, setFilter, setIsOpen, setShowPreferences, navigateToTarget,
+    loadMore, markAllAsRead, clearRead, softDelete, claimNotificationReward, setFilter, setIsOpen, setShowPreferences, navigateToTarget,
   } = useNotifications();
 
   const panelRef = useRef<HTMLDivElement>(null);
@@ -215,7 +215,7 @@ export const NotificationCenter: React.FC = () => {
                           <ul>
                             <AnimatePresence initial={false}>
                               {g.items.map((n) => (
-                                <NotificationItem key={n._id} notification={n} onNavigate={navigateToTarget} onDelete={softDelete} />
+                                <NotificationItem key={n._id} notification={n} onNavigate={navigateToTarget} onDelete={softDelete} onClaim={claimNotificationReward} />
                               ))}
                             </AnimatePresence>
                           </ul>

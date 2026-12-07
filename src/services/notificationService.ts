@@ -55,4 +55,11 @@ export const notificationService = {
     }, token);
     return res;
   },
+
+  async claimReward(id: number, token?: string) {
+    const res = await apiFetch(`/api/in-app-notifications/${id}/claim`, {
+      method: 'POST',
+    }, token);
+    return res;
+  },
 };

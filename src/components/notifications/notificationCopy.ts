@@ -38,6 +38,7 @@ const COPY: Record<NotificationType, Copy> = {
   moderation_suggestion_pending: { action: 'بعت اقتراح مستني مراجعتك', tone: 'staff' },
   moderation_report_pending: { action: 'بلّغ عن محتوى', tone: 'danger' },
   streak_reminder: { action: 'تذكير بالستريك 🔥', tone: 'warning', system: true },
+  xp_gift: { action: 'بعتتلك هدية XP خاصة 🎁', tone: 'mention', system: true },
 };
 
 export interface DescribedNotification extends Copy {
@@ -67,6 +68,10 @@ export function describe(n: AppNotification): DescribedNotification {
   if (!snippet && n.metadata?.reason) snippet = String(n.metadata.reason);
   if (!snippet && n.type === 'new_episode' && n.body) snippet = n.body;
   if (!snippet && n.type === 'streak_reminder' && n.body) snippet = n.body;
+  if (n.type === 'xp_gift') {
+    copy = { ...copy, action: n.title || copy.action };
+    snippet = n.body || null;
+  }
 
   return {
     ...copy,
