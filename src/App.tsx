@@ -728,16 +728,25 @@ function InnerApp() {
     }
   };
 
-  const handleCreateSuggestion = async (title: string, content: string, imageUrl?: string | null) => {
+  const handleCreateSuggestion = async (
+    title: string,
+    content: string,
+    imageUrl?: string | null,
+    isPrivate?: boolean
+  ) => {
     if (!token) {
       showToast('سجّل دخول عشان تقدّم اقتراح. 🔐');
       return;
     }
     try {
-      const res = await communityService.createSuggestion(title, content, token, imageUrl);
+      const res = await communityService.createSuggestion(title, content, token, imageUrl, isPrivate);
       const data = await res.json();
       if (res.ok) {
-        showToast('شكرًا! الاقتراح وصل وهتاخد الـ XP أول ما الإدارة توافق عليه ⏳💡');
+        showToast(
+          isPrivate
+            ? 'تم إرسال اقتراحك الخاص للمشرفين والإدارة فقط 🔒'
+            : 'شكرًا! الاقتراح وصل وهتاخد الـ XP أول ما الإدارة توافق عليه ⏳💡'
+        );
         fetchPublicSuggestions();
         fetchUserProfile();
       } else {
@@ -2024,7 +2033,8 @@ function InnerApp() {
     : episodes.filter((ep: any) => Number(ep.id || 0) > lastSeenEpisodeId).length;
   const hasSpunToday = !!(user && user.last_spin_wheel_date === getLocalDateString());
   const availableGamesCount = user
-    ? [1, 2, 3, 4, 5, 6, 7].filter((id) => (gamesHook.dailyPlays?.[id] ?? 0) < 3).length +
+    ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].filter((id) => (gamesHook.dailyPlays?.[id] ?? 0) < 3).length +
+      ((gamesHook.dailyPlays?.[12] ?? 0) < 5 ? 1 : 0) +
       (hasSpunToday ? 0 : 1) +
       3
     : 0;

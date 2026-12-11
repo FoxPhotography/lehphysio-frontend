@@ -103,10 +103,16 @@ export const communityService = {
     return res;
   },
 
-  async createSuggestion(title: string, content: string, token?: string, imageUrl?: string | null) {
+  async createSuggestion(
+    title: string,
+    content: string,
+    token?: string,
+    imageUrl?: string | null,
+    isPrivate?: boolean
+  ) {
     const res = await apiFetch('/api/suggestions', {
       method: 'POST',
-      body: JSON.stringify({ title, content, image_url: imageUrl || null }),
+      body: JSON.stringify({ title, content, image_url: imageUrl || null, is_private: Boolean(isPrivate) }),
     }, token);
     return res;
   },

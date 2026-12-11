@@ -12,19 +12,35 @@ export const getAuthHeaders = (token?: string | null) => {
   };
 };
 
-export const apiFetch = async (endpoint: string, options: RequestInit = {}, token?: string | null) => {
+export const apiFetch = async (
+  endpoint: string,
+  options: RequestInit & { timeoutMs?: number } = {},
+  token?: string | null
+) => {
   const url = endpoint.startsWith('http') ? endpoint : `${API_BASE}${endpoint}`;
-  
+  const { timeoutMs = 20000, signal: externalSignal, ...fetchOptions } = options;
+
   const headers = {
-    ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+    ...(fetchOptions.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
     ...(token || localStorage.getItem('token') ? { 'Authorization': `Bearer ${token || localStorage.getItem('token')}` } : {}),
-    ...(options.headers || {}),
+    ...(fetchOptions.headers || {}),
   };
 
-  const response = await fetch(url, {
-    ...options,
-    headers,
-  });
+  let controller: AbortController | null = null;
+  let timerId: ReturnType<typeof setTimeout> | null = null;
+  if (!externalSignal && typeof AbortController !== 'undefined' && timeoutMs > 0) {
+    controller = new AbortController();
+    timerId = setTimeout(() => controller?.abort(), timeoutMs);
+  }
 
-  return response;
+  try {
+    const response = await fetch(url, {
+      ...fetchOptions,
+      headers,
+      signal: externalSignal || controller?.signal,
+    });
+    return response;
+  } finally {
+    if (timerId) clearTimeout(timerId);
+  }
 };

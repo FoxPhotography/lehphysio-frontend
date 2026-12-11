@@ -104,6 +104,22 @@ export const gameService = {
     return res;
   },
 
+  async ptSpinStart(token?: string) {
+    const res = await apiFetch('/api/rewards/pt-spin-start', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }, token);
+    return res;
+  },
+
+  async ptSpinComplete(challengeToken: string, token?: string) {
+    const res = await apiFetch('/api/rewards/pt-spin-complete', {
+      method: 'POST',
+      body: JSON.stringify({ challengeToken }),
+    }, token);
+    return res;
+  },
+
   // Admin XP Code management
   async fetchAdminCodes(token?: string) {
     const res = await apiFetch('/api/admin/xp-codes', {}, token);

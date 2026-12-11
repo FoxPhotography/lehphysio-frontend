@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { rankName } from '../utils/ranks';
 import { textDir } from '../utils/format';
 import { m, AnimatePresence } from 'framer-motion';
@@ -91,7 +91,7 @@ interface CommunityProps {
   handleDeleteMessage: (messageId: number) => void;
   handleBulkDeleteMessages: () => void;
   suggestions: any[];
-  handleCreateSuggestion: (title: string, content: string, imageUrl?: string | null) => void;
+  handleCreateSuggestion: (title: string, content: string, imageUrl?: string | null, isPrivate?: boolean) => void;
   handleUploadImage?: (file: File) => Promise<string | null>;
   handleUpvoteSuggestion: (id: number) => void;
   handleOpenModerationModal: (username: string, userId: number) => void;
@@ -254,6 +254,7 @@ export const Community: React.FC<CommunityProps> = ({
   // Suggestion editing & form states
   const [showSuggForm, setShowSuggForm] = useState(false);
   const [suggImageUrl, setSuggImageUrl] = useState<string | null>(null);
+  const [suggIsPrivate, setSuggIsPrivate] = useState(false);
   const [isUploadingSuggImage, setIsUploadingSuggImage] = useState(false);
   const [editingSuggId, setEditingSuggId] = useState<number | null>(null);
   const [editSuggTitle, setEditSuggTitle] = useState('');
@@ -820,11 +821,22 @@ export const Community: React.FC<CommunityProps> = ({
   const submitSuggestion = (e: React.FormEvent) => {
     e.preventDefault();
     if (!suggTitle.trim() || !suggContent.trim()) return;
-    handleCreateSuggestion(suggTitle, suggContent, suggImageUrl);
+    handleCreateSuggestion(suggTitle, suggContent, suggImageUrl, suggIsPrivate);
     setSuggTitle('');
     setSuggContent('');
     setSuggImageUrl(null);
+    setSuggIsPrivate(false);
   };
+
+  const sortedSuggestions = useMemo(() => {
+    return [...(suggestions || [])].sort((a: any, b: any) => {
+      const implDiff = Number(Boolean(a.is_implemented)) - Number(Boolean(b.is_implemented));
+      if (implDiff !== 0) return implDiff;
+      const voteDiff = (b.upvotes || 0) - (a.upvotes || 0);
+      if (voteDiff !== 0) return voteDiff;
+      return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+    });
+  }, [suggestions]);
 
   // Fast + smooth jump to the newest message: far away → snap close first,
   // then a short ease-out glide (native smooth scroll is slow over long chats)
@@ -2009,6 +2021,21 @@ export const Community: React.FC<CommunityProps> = ({
                             </button>
                           </div>
                         )}
+                        <label className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border border-zinc-800/80 bg-zinc-900/50 hover:border-purple-500/40 cursor-pointer transition-colors">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Lock className={`w-3.5 h-3.5 shrink-0 ${suggIsPrivate ? 'text-purple-400' : 'text-zinc-500'}`} />
+                            <div className="min-w-0 text-start">
+                              <span className="text-xs font-black text-zinc-200 block">عرض للمشرفين والإدارة فقط 🔒</span>
+                              <span className="text-[10px] font-semibold text-zinc-400 block">مش هيظهر لباقي الأعضاء في الاقتراحات العامة</span>
+                            </div>
+                          </div>
+                          <input
+                            type="checkbox"
+                            checked={suggIsPrivate}
+                            onChange={(e) => setSuggIsPrivate(e.target.checked)}
+                            className="w-4 h-4 accent-purple-500 rounded cursor-pointer shrink-0"
+                          />
+                        </label>
                         <div className="flex flex-wrap items-center gap-2">
                           <button 
                             type="submit" 
@@ -2061,10 +2088,12 @@ export const Community: React.FC<CommunityProps> = ({
             )}
 
             <div className="flex-1 overflow-y-auto flex flex-col gap-3.5 px-3 md:px-0 pe-3 md:pe-1 pb-4 md:pb-0">
-              {suggestions.length === 0 ? (
+              {sortedSuggestions.length === 0 ? (
                 <div className="text-zinc-500 text-xs font-bold text-center py-10">مفيش اقتراحات لسه. خليك أول واحد!</div>
               ) : (
-                suggestions.map((s: any) => {
+                sortedSuggestions.map((s: any, idx: number) => {
+                  const prevImplemented = idx > 0 ? Boolean(sortedSuggestions[idx - 1]?.is_implemented) : false;
+                  const showImplementedDivider = Boolean(s.is_implemented) && idx > 0 && !prevImplemented;
                   const isAuthor = user && (String(s.user_id) === String(user.id) || s.username === user.username);
                   const isAdmin = user && (user.role === 'admin' || user.role === 'owner');
                   const isEditing = editingSuggId === s.id;
@@ -2091,13 +2120,22 @@ export const Community: React.FC<CommunityProps> = ({
                   }
 
                   return (
+                    <React.Fragment key={s.id}>
+                    {showImplementedDivider && (
+                      <div className="flex items-center gap-2 pt-2 pb-0.5 text-[11px] font-black text-emerald-400/90">
+                        <span className="h-px flex-1 bg-emerald-500/20" />
+                        <span>اقتراحات تم تنفيذها بالفعل ✓</span>
+                        <span className="h-px flex-1 bg-emerald-500/20" />
+                      </div>
+                    )}
                     <div
-                      key={s.id}
                       id={`suggestion-${s.id}`}
                       className={`glass-card p-4 flex flex-col gap-2.5 text-start transition-all ${
                         s.is_implemented
-                          ? 'border-emerald-500/45 bg-emerald-500/[0.06] shadow-[0_0_24px_rgba(16,185,129,0.08)]'
-                          : 'border-zinc-900/60'
+                          ? 'border-emerald-500/45 bg-emerald-500/[0.06] shadow-[0_0_24px_rgba(16,185,129,0.08)] opacity-85'
+                          : s.is_private
+                            ? 'border-purple-500/35 bg-purple-500/[0.04]'
+                            : 'border-zinc-900/60'
                       }`}
                     >
                       {isEditing ? (
@@ -2154,6 +2192,11 @@ export const Community: React.FC<CommunityProps> = ({
                               </span>
                             </div>
                             <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                              {s.is_private && (
+                                <span className="inline-flex items-center gap-1 text-2xs font-black px-2.5 py-0.5 rounded-full bg-purple-500/20 border border-purple-500/40 text-purple-300">
+                                  <Lock className="w-3 h-3" /> خاص بالإدارة
+                                </span>
+                              )}
                               {s.is_implemented && (
                                 <span className="inline-flex items-center gap-1 text-2xs font-black px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300">
                                   <Check className="w-3 h-3" /> تم التنفيذ
@@ -2277,6 +2320,7 @@ export const Community: React.FC<CommunityProps> = ({
                         </>
                       )}
                     </div>
+                    </React.Fragment>
                   );
                 })
               )}

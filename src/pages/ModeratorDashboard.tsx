@@ -880,6 +880,11 @@ export const ModeratorDashboard: React.FC<ModeratorDashboardProps> = ({
                         <span className="flex items-center gap-1 text-xs text-orange-400 font-bold">
                           <ThumbsUp className="w-3.5 h-3.5" /> {s.upvotes || 0} Upvotes
                         </span>
+                        {s.is_private && (
+                          <span className="inline-flex items-center gap-1 text-2xs font-black px-2 py-0.5 rounded-full bg-purple-500/20 border border-purple-500/35 text-purple-300">
+                            🔒 خاص بالإدارة
+                          </span>
+                        )}
                         {s.is_implemented && (
                           <span className="inline-flex items-center gap-1 text-2xs font-black px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300">
                             <Check className="w-3 h-3" /> تم التنفيذ

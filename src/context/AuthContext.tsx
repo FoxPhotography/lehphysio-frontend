@@ -722,16 +722,50 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  const withTimeout = <T,>(promise: Promise<T>, ms: number, code: string): Promise<T> =>
+    new Promise((resolve, reject) => {
+      const timer = window.setTimeout(() => reject(new Error(code)), ms);
+      promise.then(
+        (val) => {
+          window.clearTimeout(timer);
+          resolve(val);
+        },
+        (err) => {
+          window.clearTimeout(timer);
+          reject(err);
+        }
+      );
+    });
+
+  const getActiveSwRegistration = async (): Promise<ServiceWorkerRegistration> => {
+    let reg = await navigator.serviceWorker.getRegistration().catch(() => undefined);
+    if (!reg) {
+      reg = await withTimeout(
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }),
+        8000,
+        'SW_REGISTER_TIMEOUT'
+      );
+    }
+    if (reg?.active) return reg;
+    const readyReg = await withTimeout(navigator.serviceWorker.ready, 8000, 'SW_READY_TIMEOUT');
+    if (!readyReg?.pushManager) {
+      throw new Error('SW_NO_PUSH');
+    }
+    return readyReg;
+  };
+
   // Service Worker and Push Activation
   useEffect(() => {
     // The service worker itself is registered once in main.tsx.
-    if ('serviceWorker' in navigator && 'PushManager' in window) {
-      navigator.serviceWorker.ready.then((reg) => {
-        reg.pushManager.getSubscription().then((sub) => {
-          setIsSubscribed(!!sub);
-        });
-      });
-    }
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    navigator.serviceWorker
+      .getRegistration()
+      .then((reg) => reg || navigator.serviceWorker.ready)
+      .then((reg) => reg?.pushManager?.getSubscription())
+      .then((sub) => {
+        setIsSubscribed(!!sub);
+      })
+      .catch(() => {});
   }, [token]);
 
   // Auto-prompt to enable notifications when app is installed or opened
@@ -750,26 +784,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (daysSince < 4) return () => {};
     }
 
-    navigator.serviceWorker.ready.then(async (reg) => {
-      try {
-        const sub = await reg.pushManager.getSubscription();
-        if (!isMounted) return;
-        if (sub) {
-          setIsSubscribed(true);
-          return;
-        }
-        setIsSubscribed(false);
+    navigator.serviceWorker
+      .getRegistration()
+      .then((reg) => reg || navigator.serviceWorker.ready)
+      .then(async (reg) => {
+        try {
+          const sub = await reg?.pushManager?.getSubscription();
+          if (!isMounted) return;
+          if (sub) {
+            setIsSubscribed(true);
+            return;
+          }
+          setIsSubscribed(false);
 
-        // If running as an installed PWA (standalone), prompt quickly after 2.5s
-        // If in regular browser, wait 4.5s so it doesn't collide with install prompt
-        const delay = isStandalone ? 2500 : 4500;
-        timerId = setTimeout(() => {
-          if (isMounted) setShowPushPrompt(true);
-        }, delay);
-      } catch (e) {
-        // Ignore service worker query errors
-      }
-    });
+          // If running as an installed PWA (standalone), prompt quickly after 2.5s
+          // If in regular browser, wait 4.5s so it doesn't collide with install prompt
+          const delay = isStandalone ? 2500 : 4500;
+          timerId = setTimeout(() => {
+            if (isMounted) setShowPushPrompt(true);
+          }, delay);
+        } catch {
+          // Ignore service worker query errors
+        }
+      })
+      .catch(() => {});
 
     return () => {
       isMounted = false;
@@ -828,41 +866,63 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const enablePushNotifications = async (): Promise<boolean> => {
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
+    const standalone =
+      window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone === true;
+
+    if (isIOS && !standalone) {
+      setShowIOSInstall(true);
+      showToast('على الآيفون لازم تضيف التطبيق للشاشة الرئيسية الأول (Add to Home Screen) عشان الإشعارات تشتغل 📲');
+      return false;
+    }
+
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
       showToast('الإشعارات غير مدعومة على هذا الجهاز أو المتصفح.');
       return false;
     }
 
+    if (Notification.permission === 'denied') {
+      showToast('صلاحية الإشعارات مقفولة للموقع. فعّلها من أيقونة القفل جنب الرابط فوق أو إعدادات المتصفح.');
+      return false;
+    }
+
+    // Request permission SYNCHRONOUSLY while inside the user's tap gesture (required for iOS/Safari & strict mobile browsers)
+    const permissionPromise =
+      Notification.permission === 'granted'
+        ? Promise.resolve<NotificationPermission>('granted')
+        : Notification.requestPermission();
+
     setPushLoading(true);
     try {
-      const reg = await navigator.serviceWorker.ready;
-      const existingSub = await reg.pushManager.getSubscription();
-
-      if (existingSub) {
-        setIsSubscribed(true);
-        setShowPushPrompt(false);
-        showToast('الإشعارات مفعلة بالفعل على هذا الجهاز! 🔔');
-        return true;
+      const permission = await withTimeout(permissionPromise, 30000, 'PERMISSION_TIMEOUT');
+      if (permission !== 'granted') {
+        showToast('يرجى السماح بصلاحية الإشعارات من المتصفح عشان نقدر نفعلها.');
+        return false;
       }
 
-      const permission = await Notification.requestPermission();
-      if (permission !== 'granted') {
-        showToast('يرجى تفعيل صلاحية الإشعارات من إعدادات المتصفح.');
-        setPushLoading(false);
-        return false;
+      const reg = await getActiveSwRegistration();
+      const devType = isIOS ? 'ios' : /Android/.test(navigator.userAgent) ? 'android' : 'desktop';
+
+      const existingSub = await withTimeout(reg.pushManager.getSubscription(), 5000, 'SUB_CHECK_TIMEOUT').catch(() => null);
+      if (existingSub) {
+        await authService.subscribePush(existingSub, devType, token).catch(() => {});
+        setIsSubscribed(true);
+        setShowPushPrompt(false);
+        localStorage.removeItem('push_prompt_dismissed');
+        showToast('تم تفعيل الإشعارات على هذا الجهاز! 🔔');
+        return true;
       }
 
       const keyRes = await authService.getVapidKey();
       if (!keyRes.ok) {
         const errData = await keyRes.json().catch(() => ({}));
         showToast(errData.error || 'فشل تشغيل الإشعارات: يرجى التحقق من اتصال السيرفر.');
-        setPushLoading(false);
         return false;
       }
       const keyData = await keyRes.json();
-      
+
       const urlBase64ToUint8Array = (base64String: string) => {
-        const padding = '='.repeat((4 - base64String.length % 4) % 4);
+        const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
         const base64 = (base64String + padding).replace(/\-/g, '+').replace(/_/g, '/');
         const rawData = window.atob(base64);
         const outputArray = new Uint8Array(rawData.length);
@@ -873,14 +933,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
 
       const convertedKey = urlBase64ToUint8Array(keyData.publicKey);
+      let newSub: PushSubscription;
 
-      const newSub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: convertedKey
-      });
+      try {
+        newSub = await withTimeout(
+          reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: convertedKey,
+          }),
+          15000,
+          'PUSH_SUBSCRIBE_TIMEOUT'
+        );
+      } catch (subErr: any) {
+        // Recover from stale VAPID subscription automatically on InvalidStateError
+        if (subErr?.name === 'InvalidStateError') {
+          const oldSub = await reg.pushManager.getSubscription().catch(() => null);
+          if (oldSub) await oldSub.unsubscribe().catch(() => {});
+          newSub = await withTimeout(
+            reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: convertedKey,
+            }),
+            15000,
+            'PUSH_SUBSCRIBE_TIMEOUT'
+          );
+        } else {
+          throw subErr;
+        }
+      }
 
-      const devType = /iPad|iPhone|iPod/.test(navigator.userAgent) ? 'ios' : (/Android/.test(navigator.userAgent) ? 'android' : 'desktop');
-      await authService.subscribePush(newSub, devType, token);
+      const saveRes = await authService.subscribePush(newSub, devType, token);
+      if (!saveRes.ok) {
+        const saveErr = await saveRes.json().catch(() => ({}));
+        showToast(saveErr.error || 'حصلت مشكلة في حفظ اشتراك الإشعارات على السيرفر.');
+        return false;
+      }
 
       setIsSubscribed(true);
       setShowPushPrompt(false);
@@ -891,14 +978,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.error('Error enabling push notifications:', err);
       const e = err as { name?: string; message?: string };
       const msg = (e?.message || '').toLowerCase();
-      if (e?.name === 'AbortError' || msg.includes('push service')) {
-        showToast('خدمة الإشعارات مقفولة في المتصفح ده. لو بتستخدم Brave فعّل "Use Google services for push messaging" من الإعدادات، أو جرّب Chrome/Edge.');
+      if (msg === 'sw_register_timeout' || msg === 'sw_ready_timeout' || msg === 'sw_no_push') {
+        showToast('الخدمة الخلفية للتطبيق لسه بتحمّل — اعمل Reload للصفحة وجرب تفعل الإشعارات تاني.');
+      } else if (msg === 'push_subscribe_timeout') {
+        showToast('خدمة إشعارات المتصفح ما ردتش في الوقت المحدد (تأكد من النت أو اقفل أي VPN / موفر بطارية وجرب تاني).');
+      } else if (msg === 'permission_timeout') {
+        showToast('طلب صلاحية الإشعارات اتقفل قبل ما يترد عليه — جرب تدوس تفعيل تاني.');
+      } else if (e?.name === 'AbortError' && !msg.includes('aborted')) {
+        showToast('خدمة الإشعارات مقفولة في المتصفح ده. لو بتستخدم Brave فعّل Google Push أو جرب Chrome/Safari.');
+      } else if (e?.name === 'AbortError' || msg.includes('push service')) {
+        showToast('تعذر الاتصال بخدمة إشعارات الجهاز (FCM/APNs). تأكد من الإنترنت أو فعّل Google Services في المتصفح.');
       } else if (e?.name === 'NotAllowedError') {
-        showToast('الإشعارات مقفولة للموقع أو لويندوز. فعّلها من إعدادات المتصفح ومن Windows Settings > Notifications.');
+        showToast('الإشعارات مقفولة للموقع أو للجهاز. فعّلها من إعدادات المتصفح ومن إعدادات الجهاز.');
       } else if (e?.name === 'InvalidStateError') {
-        showToast('في اشتراك قديم متعارض. امسح بيانات الموقع وجرّب تاني.');
+        showToast('في اشتراك قديم متعارض — امسح كاش الموقع وجرب تاني.');
       } else {
-        showToast(`حدث خطأ أثناء تفعيل الإشعارات (${e?.name || 'Error'}: ${e?.message || 'unknown'})`);
+        showToast(`تعذر تفعيل الإشعارات (${e?.name || 'Error'}). جرب تاني أو حدّث التطبيق.`);
       }
       return false;
     } finally {
@@ -912,21 +1007,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
+    if (!isSubscribed) {
+      await enablePushNotifications();
+      return;
+    }
+
     setPushLoading(true);
     try {
-      const reg = await navigator.serviceWorker.ready;
-      const existingSub = await reg.pushManager.getSubscription();
+      const reg = await getActiveSwRegistration();
+      const existingSub = await withTimeout(reg.pushManager.getSubscription(), 5000, 'SUB_CHECK_TIMEOUT').catch(() => null);
 
       if (existingSub) {
-        await existingSub.unsubscribe();
-        await authService.unsubscribePush(existingSub.endpoint);
-        setIsSubscribed(false);
-        showToast('تم إلغاء تفعيل الإشعارات.');
-      } else {
-        await enablePushNotifications();
+        await existingSub.unsubscribe().catch(() => {});
+        await authService.unsubscribePush(existingSub.endpoint).catch(() => {});
       }
+      setIsSubscribed(false);
+      showToast('تم إلغاء تفعيل الإشعارات.');
     } catch (err) {
       console.error('Error toggling push notifications:', err);
+      showToast('معرفناش نغيّر حالة الإشعارات، جرب تاني.');
     } finally {
       setPushLoading(false);
     }

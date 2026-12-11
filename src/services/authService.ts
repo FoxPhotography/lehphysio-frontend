@@ -92,19 +92,21 @@ export const authService = {
   async unsubscribePush(endpoint: string) {
     const res = await apiFetch('/api/notifications/unsubscribe', {
       method: 'POST',
+      timeoutMs: 10000,
       body: JSON.stringify({ endpoint }),
     });
     return res;
   },
 
   async getVapidKey() {
-    const res = await apiFetch('/api/notifications/vapid-key');
+    const res = await apiFetch('/api/notifications/vapid-key', { timeoutMs: 10000 });
     return res;
   },
 
   async subscribePush(subscription: any, deviceType: string, token?: string) {
     const res = await apiFetch('/api/notifications/subscribe', {
       method: 'POST',
+      timeoutMs: 12000,
       body: JSON.stringify({
         subscription,
         device_type: deviceType,

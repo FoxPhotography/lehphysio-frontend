@@ -66,11 +66,12 @@ export const PlayerProgressCard: React.FC<PlayerProgressCardProps> = ({
         : `${streakDays} أيام`
       : '0 أيام';
 
-  const totalDailyPlaysUsed = [1, 2, 3, 4, 5, 6, 7].reduce(
-    (sum, id) => sum + Math.min(3, Number(dailyPlays?.[id] ?? 0)),
-    0
-  );
-  const dailyMax = 21;
+  const totalDailyPlaysUsed =
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].reduce(
+      (sum, id) => sum + Math.min(3, Number(dailyPlays?.[id] ?? 0)),
+      0
+    ) + Math.min(5, Number(dailyPlays?.[12] ?? 0));
+  const dailyMax = 38;
 
   return (
     <section

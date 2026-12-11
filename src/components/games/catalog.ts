@@ -9,6 +9,11 @@ export type SingleGameKey =
   | 'wordle'
   | 'nerve-path'
   | 'memory'
+  | 'rehab-plan'
+  | 'crossword'
+  | 'muscle-search'
+  | 'anatomy-puzzle'
+  | 'pt-spin'
   | 'spin';
 
 export type GameCategory = 'clinical' | 'anatomy' | 'puzzle' | 'daily';
@@ -21,6 +26,11 @@ export type GameArtKey =
   | 'wordle'
   | 'nerve'
   | 'memory'
+  | 'rehab'
+  | 'crossword'
+  | 'wordsearch'
+  | 'jigsaw'
+  | 'ptspin'
   | 'wheel';
 
 export interface GameCatalogEntry {
@@ -48,6 +58,11 @@ export const GAME_CATEGORIES: Array<{ id: 'all' | GameCategory; label: string }>
 ];
 
 export const FEATURED_PRIORITY: SingleGameKey[] = [
+  'pt-spin',
+  'rehab-plan',
+  'crossword',
+  'muscle-search',
+  'anatomy-puzzle',
   'wordle',
   'sudoku',
   'diagnosis',
@@ -156,6 +171,76 @@ export const GAME_CATALOG: GameCatalogEntry[] = [
     isNew: false,
     artKey: 'memory',
     ctaLabel: 'العب',
+  },
+  {
+    key: 'pt-spin',
+    gameId: 12,
+    title: '🎡 PT Spin (عجلة التحديات)',
+    desc: 'لف عجلة التحديات، حل السؤال الطبي في 30 ثانية واكسب XP عالي لحد 500 XP — 5 محاولات يومياً!',
+    tags: ['5 محاولات', 'XP عالي'],
+    category: 'daily',
+    accent: 'green',
+    mascot: 'doctor',
+    practiceSupported: true,
+    isNew: true,
+    artKey: 'ptspin',
+    ctaLabel: 'ادخل التحدي',
+  },
+  {
+    key: 'rehab-plan',
+    gameId: 8,
+    title: 'خطة التأهيل',
+    desc: 'رتّب خطوات العلاج الطبيعي لإصابات الملاعب والعمود الفقري من المرحلة الأولى للأخيرة في أسرع وقت!',
+    tags: ['تأهيل إكلينيكي', 'جديد'],
+    category: 'clinical',
+    accent: 'teal',
+    mascot: 'doctor',
+    practiceSupported: true,
+    isNew: true,
+    artKey: 'rehab',
+    ctaLabel: 'ابدأ الخطة',
+  },
+  {
+    key: 'crossword',
+    gameId: 9,
+    title: 'الكلمات المتقاطعة الطبية',
+    desc: 'اضغط على أي صف أو عمود، جاوب السؤال الطبي، والحروف المتقاطعة هتساعدك تكمل باقي الشبكة!',
+    tags: ['أسئلة مترابطة', 'جديد'],
+    category: 'puzzle',
+    accent: 'gold',
+    mascot: 'brain',
+    practiceSupported: true,
+    isNew: true,
+    artKey: 'crossword',
+    ctaLabel: 'العب',
+  },
+  {
+    key: 'muscle-search',
+    gameId: 10,
+    title: 'بحث العضلات (Muscle Search)',
+    desc: 'اسحب على شبكة الحروف وجمّع أسامي العضلات واكشف العصب والأكشن بتاع كل عضلة!',
+    tags: ['تشريح', 'جديد'],
+    category: 'anatomy',
+    accent: 'green',
+    mascot: 'muscle',
+    practiceSupported: true,
+    isNew: true,
+    artKey: 'wordsearch',
+    ctaLabel: 'العب',
+  },
+  {
+    key: 'anatomy-puzzle',
+    gameId: 11,
+    title: 'بازل التشريح',
+    desc: 'ركّب صور المفاصل والعمود الفقري ببياناتها التشريحية وتعرّف على كل تركيب في اللوحة!',
+    tags: ['بازل تشريحي', 'جديد'],
+    category: 'anatomy',
+    accent: 'cyan',
+    mascot: 'skeleton',
+    practiceSupported: true,
+    isNew: true,
+    artKey: 'jigsaw',
+    ctaLabel: 'ركّب الصورة',
   },
   {
     key: 'spin',

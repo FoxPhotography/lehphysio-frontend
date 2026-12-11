@@ -188,14 +188,24 @@ export const useAppSockets = ({
       });
     };
 
+    const canViewSuggestion = (s: any) => {
+      if (!s?.is_private) return true;
+      const userId = getUserId(user, token);
+      const isAuthor = userId && String(s.user_id) === String(userId);
+      const isStaff = !!user && ['moderator', 'admin', 'owner'].includes(user.role);
+      return Boolean(isAuthor || isStaff);
+    };
+
     const handleSuggestionCreated = (newSugg: any) => {
-      setSuggestions(prev => {
-        const exists = prev.some(s => String(s.id) === String(newSugg.id));
-        if (exists) {
-          return prev.map(s => String(s.id) === String(newSugg.id) ? { ...s, ...newSugg } : s);
-        }
-        return [newSugg, ...prev];
-      });
+      if (canViewSuggestion(newSugg)) {
+        setSuggestions(prev => {
+          const exists = prev.some(s => String(s.id) === String(newSugg.id));
+          if (exists) {
+            return prev.map(s => String(s.id) === String(newSugg.id) ? { ...s, ...newSugg } : s);
+          }
+          return [newSugg, ...prev];
+        });
+      }
       setAdminSuggestions(prev => {
         const exists = prev.some(s => String(s.id) === String(newSugg.id));
         if (exists) {
@@ -209,7 +219,7 @@ export const useAppSockets = ({
       const userId = getUserId(user, token);
       setSuggestions(prev => {
         const isAuthor = userId && String(updatedSugg.user_id) === String(userId);
-        if (updatedSugg.status !== 'approved' && !isAuthor) {
+        if ((updatedSugg.status !== 'approved' && !isAuthor) || !canViewSuggestion(updatedSugg)) {
           return prev.filter(s => String(s.id) !== String(updatedSugg.id));
         }
         const exists = prev.some(s => String(s.id) === String(updatedSugg.id));

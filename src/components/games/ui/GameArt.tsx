@@ -223,4 +223,81 @@ export const MpOsceArt = React.memo(() => (
 ));
 MpOsceArt.displayName = 'MpOsceArt';
 
+export const RehabArt = React.memo(() => (
+  <svg viewBox="0 0 240 150" className="w-full h-full" fill="none" aria-hidden="true">
+    {[0, 1, 2, 3].map((step) => {
+      const y = 24 + step * 27;
+      const w = 80 + step * 30;
+      return (
+        <g key={step}>
+          <rect x="36" y={y} width={w} height="20" rx="8" fill={step === 3 ? 'rgb(var(--a))' : 'rgb(var(--a) / 0.2)'} stroke="rgb(var(--a) / 0.6)" strokeWidth="1.5" />
+          <circle cx="48" cy={y + 10} r="5.5" fill={step === 3 ? '#09090b' : 'rgb(var(--a))'} />
+          <text x="48" y={y + 13} textAnchor="middle" fill={step === 3 ? '#ffffff' : '#09090b'} fontSize="8" fontWeight="900">{step + 1}</text>
+        </g>
+      );
+    })}
+    <path d="M196 34 V112 M189 104 L196 113 L203 104" stroke="rgb(var(--a))" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+));
+RehabArt.displayName = 'RehabArt';
+
+export const CrosswordArt = React.memo(() => (
+  <svg viewBox="0 0 240 150" className="w-full h-full" fill="none" aria-hidden="true">
+    <g transform="translate(52 18)">
+      {['N', 'E', 'R', 'V', 'E'].map((ch, i) => (
+        <g key={`h-${i}`} transform={`translate(${i * 27} 48)`}>
+          <rect width="24" height="24" rx="5" fill={i === 1 ? 'rgb(var(--a))' : '#18181b'} stroke="rgb(var(--a) / 0.7)" strokeWidth="1.5" />
+          <text x="12" y="16" textAnchor="middle" fill={i === 1 ? '#09090b' : '#ffffff'} fontSize="12" fontWeight="900">{ch}</text>
+        </g>
+      ))}
+      {['D', 'E', 'L', 'T'].map((ch, i) => (
+        i !== 1 && (
+          <g key={`v-${i}`} transform={`translate(27 ${21 + i * 27})`}>
+            <rect width="24" height="24" rx="5" fill="#18181b" stroke="rgb(var(--a) / 0.55)" strokeWidth="1.5" />
+            <text x="12" y="16" textAnchor="middle" fill="#fde047" fontSize="12" fontWeight="900">{ch}</text>
+          </g>
+        )
+      ))}
+    </g>
+  </svg>
+));
+CrosswordArt.displayName = 'CrosswordArt';
+
+export const WordSearchArt = React.memo(() => (
+  <svg viewBox="0 0 240 150" className="w-full h-full" fill="none" aria-hidden="true">
+    <rect x="44" y="20" width="152" height="110" rx="16" fill="#17171a" stroke="rgb(var(--a) / 0.45)" strokeWidth="2" />
+    <rect x="58" y="38" width="124" height="24" rx="12" fill="rgb(var(--a) / 0.28)" stroke="rgb(var(--a))" strokeWidth="1.8" />
+    <text x="120" y="54" textAnchor="middle" fill="#ffffff" fontSize="13" fontWeight="900" letterSpacing="4">BICEPS</text>
+    <rect x="70" y="74" width="110" height="22" rx="11" fill="#8b5cf633" stroke="#a78bfa" strokeWidth="1.5" />
+    <text x="125" y="89" textAnchor="middle" fill="#e9d5ff" fontSize="11.5" fontWeight="900" letterSpacing="3">TRICEPS</text>
+    <text x="120" y="116" textAnchor="middle" fill="#9ca3af" fontSize="10" fontWeight="800" letterSpacing="4">Q U A D S L</text>
+  </svg>
+));
+WordSearchArt.displayName = 'WordSearchArt';
+
+export const JigsawArt = React.memo(() => (
+  <svg viewBox="0 0 240 150" className="w-full h-full" fill="none" aria-hidden="true">
+    <g transform="translate(65 20)">
+      <rect x="0" y="0" width="52" height="52" rx="10" fill="rgb(var(--a) / 0.25)" stroke="rgb(var(--a))" strokeWidth="2" />
+      <rect x="56" y="0" width="52" height="52" rx="10" fill="rgb(var(--a) / 0.14)" stroke="rgb(var(--a) / 0.55)" strokeWidth="2" />
+      <rect x="0" y="56" width="52" height="52" rx="10" fill="rgb(var(--a) / 0.14)" stroke="rgb(var(--a) / 0.55)" strokeWidth="2" />
+      <rect x="64" y="64" width="50" height="50" rx="10" fill="#f59e0b" stroke="#fff" strokeWidth="2" transform="rotate(8 89 89)" />
+      <path d="M52 20 C60 20, 60 32, 52 32 M20 52 C20 60, 32 60, 32 52" fill="rgb(var(--a) / 0.35)" stroke="rgb(var(--a))" strokeWidth="1.8" />
+    </g>
+  </svg>
+));
+JigsawArt.displayName = 'JigsawArt';
+
+export const PtSpinArt = React.memo(() => (
+  <svg viewBox="0 0 240 150" className="w-full h-full" fill="none" aria-hidden="true">
+    <circle cx="120" cy="78" r="52" fill="#121c18" stroke="#10b981" strokeWidth="3.5" />
+    <circle cx="120" cy="78" r="42" fill="rgb(16 185 129 / 0.16)" stroke="#34d399" strokeWidth="1.5" strokeDasharray="8 6" />
+    <polygon points="120,24 111,8 129,8" fill="#10b981" stroke="#ffffff" strokeWidth="1.5" />
+    <text x="120" y="83" textAnchor="middle" fill="#6ee7b7" fontSize="14" fontWeight="900">PT SPIN</text>
+    <rect x="166" y="18" width="58" height="22" rx="10" fill="#10b981" />
+    <text x="195" y="32.5" textAnchor="middle" fill="#052e16" fontSize="10" fontWeight="900">500 XP</text>
+  </svg>
+));
+PtSpinArt.displayName = 'PtSpinArt';
+
 export const MpArt = MpAnatomyArt;

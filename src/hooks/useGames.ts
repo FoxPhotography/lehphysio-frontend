@@ -25,7 +25,7 @@ export const useGames = () => {
   const [isMultiplayerExpanded, setIsMultiplayerExpanded] = useState(false);
 
   // Single-player Games States
-  const [activeGame, setActiveGame] = useState<'memory' | 'spin' | 'diagnosis' | 'special-tests' | 'nerve-path' | 'whos-responsible' | 'sudoku' | 'wordle' | null>(null);
+  const [activeGame, setActiveGame] = useState<'memory' | 'spin' | 'diagnosis' | 'special-tests' | 'nerve-path' | 'whos-responsible' | 'sudoku' | 'wordle' | 'rehab-plan' | 'crossword' | 'muscle-search' | 'anatomy-puzzle' | 'pt-spin' | null>(null);
   const [gameQuestionIdx, setGameQuestionIdx] = useState(0);
   const [gameScore, setGameScore] = useState(0);
   const [gameFinished, setGameFinished] = useState(false);

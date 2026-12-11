@@ -42,6 +42,11 @@ import {
   WordleArt,
   NerveArt,
   MemoryArt,
+  RehabArt,
+  CrosswordArt,
+  WordSearchArt,
+  JigsawArt,
+  PtSpinArt,
   WheelArt,
   MpAnatomyArt,
   MpClinicalArt,
@@ -72,6 +77,21 @@ const PhysioWordleGame = lazy(() =>
 const ClinicalMemoryGame = lazy(() =>
   import('../components/games/ClinicalMemoryGame').then((mod) => ({ default: mod.ClinicalMemoryGame }))
 );
+const RehabPlanGame = lazy(() =>
+  import('../components/games/RehabPlanGame').then((mod) => ({ default: mod.RehabPlanGame }))
+);
+const MedicalCrosswordGame = lazy(() =>
+  import('../components/games/MedicalCrosswordGame').then((mod) => ({ default: mod.MedicalCrosswordGame }))
+);
+const MuscleSearchGame = lazy(() =>
+  import('../components/games/MuscleSearchGame').then((mod) => ({ default: mod.MuscleSearchGame }))
+);
+const AnatomyJigsawGame = lazy(() =>
+  import('../components/games/AnatomyJigsawGame').then((mod) => ({ default: mod.AnatomyJigsawGame }))
+);
+const PtSpinGame = lazy(() =>
+  import('../components/games/PtSpinGame').then((mod) => ({ default: mod.PtSpinGame }))
+);
 
 type GameMode = 'anatomy' | 'clinical' | 'special_tests';
 
@@ -89,8 +109,8 @@ interface GamesProps {
   user: any;
   gameTab: 'single' | 'multiplayer';
   setGameTab: (tab: 'single' | 'multiplayer') => void;
-  activeGame: 'memory' | 'spin' | 'diagnosis' | 'special-tests' | 'nerve-path' | 'whos-responsible' | 'sudoku' | 'wordle' | null;
-  setActiveGame: (game: 'memory' | 'spin' | 'diagnosis' | 'special-tests' | 'nerve-path' | 'whos-responsible' | 'sudoku' | 'wordle' | null) => void;
+  activeGame: SingleGameKey | null;
+  setActiveGame: (game: SingleGameKey | null) => void;
   gameFinished: boolean;
   setGameFinished: (val: boolean) => void;
   memoryMoves: number;
@@ -120,6 +140,7 @@ interface GamesProps {
   hasSpunToday: boolean;
   xpSettings?: any;
   dailyPlays?: Record<number, number>;
+  loadDailyPlays?: () => void;
 }
 
 const MODE_META: Record<
@@ -198,6 +219,7 @@ export const Games: React.FC<GamesProps> = ({
   hasSpunToday,
   xpSettings = {},
   dailyPlays = {},
+  loadDailyPlays,
 }) => {
   const [showMultiplayerSetup, setShowMultiplayerSetup] = useState(false);
   const [openRooms, setOpenRooms] = useState<OpenRoom[]>([]);
@@ -235,6 +257,16 @@ export const Games: React.FC<GamesProps> = ({
   const responsiblePlays = dailyPlays?.[5] ?? 0;
   const sudokuPlays = dailyPlays?.[6] ?? 0;
   const wordlePlays = dailyPlays?.[7] ?? 0;
+  const rehabPlays = dailyPlays?.[8] ?? 0;
+  const crosswordPlays = dailyPlays?.[9] ?? 0;
+  const muscleSearchPlays = dailyPlays?.[10] ?? 0;
+  const anatomyPuzzlePlays = dailyPlays?.[11] ?? 0;
+  const ptSpinPlays = dailyPlays?.[12] ?? 0;
+
+  const getMaxPlays = useCallback(
+    (key: SingleGameKey): number => (key === 'pt-spin' ? 5 : 3),
+    []
+  );
 
   const getPlays = useCallback(
     (key: SingleGameKey): number | undefined => {
@@ -253,11 +285,34 @@ export const Games: React.FC<GamesProps> = ({
           return nervePlays;
         case 'memory':
           return memoryPlays;
+        case 'rehab-plan':
+          return rehabPlays;
+        case 'crossword':
+          return crosswordPlays;
+        case 'muscle-search':
+          return muscleSearchPlays;
+        case 'anatomy-puzzle':
+          return anatomyPuzzlePlays;
+        case 'pt-spin':
+          return ptSpinPlays;
         case 'spin':
           return undefined;
       }
     },
-    [detectivePlays, memoryPlays, nervePlays, oscePlays, responsiblePlays, sudokuPlays, wordlePlays]
+    [
+      anatomyPuzzlePlays,
+      crosswordPlays,
+      detectivePlays,
+      memoryPlays,
+      muscleSearchPlays,
+      nervePlays,
+      oscePlays,
+      ptSpinPlays,
+      rehabPlays,
+      responsiblePlays,
+      sudokuPlays,
+      wordlePlays,
+    ]
   );
 
   const getXpLabel = useCallback(
@@ -283,6 +338,16 @@ export const Games: React.FC<GamesProps> = ({
           return '+120 XP';
         case 'memory':
           return `+${xpPerPlay} XP`;
+        case 'rehab-plan':
+          return `+${xpSettings?.game_rehab_plan ?? 180} XP`;
+        case 'crossword':
+          return `+${xpSettings?.game_crossword ?? 200} XP`;
+        case 'muscle-search':
+          return `+${xpSettings?.game_muscle_search ?? 150} XP`;
+        case 'anatomy-puzzle':
+          return `+${xpSettings?.game_anatomy_puzzle ?? 180} XP`;
+        case 'pt-spin':
+          return '150–500 XP';
         case 'spin':
           return 'جاكبوت 500 XP';
       }
@@ -327,6 +392,16 @@ export const Games: React.FC<GamesProps> = ({
         return <NerveArt />;
       case 'memory':
         return <MemoryArt />;
+      case 'rehab':
+        return <RehabArt />;
+      case 'crossword':
+        return <CrosswordArt />;
+      case 'wordsearch':
+        return <WordSearchArt />;
+      case 'jigsaw':
+        return <JigsawArt />;
+      case 'ptspin':
+        return <PtSpinArt />;
       case 'wheel':
         return <WheelArt />;
     }
@@ -358,8 +433,9 @@ export const Games: React.FC<GamesProps> = ({
   useEffect(() => {
     const MULTIPLAYER_MODES = new Set(['anatomy', 'clinical', 'special_tests']);
     const SINGLE_GAMES = new Set([
-      'memory', 'spin', 'diagnosis', 'special-tests',
+      'memory', 'spin', 'pt-spin', 'diagnosis', 'special-tests',
       'nerve-path', 'whos-responsible', 'sudoku', 'wordle',
+      'rehab-plan', 'crossword', 'muscle-search', 'anatomy-puzzle',
     ]);
     const openByKey = (rawKey: string | null | undefined) => {
       if (!rawKey) return;
@@ -489,6 +565,95 @@ export const Games: React.FC<GamesProps> = ({
               exit={{ opacity: 0, y: -8 }}
               className="sm:rounded-[var(--g-radius-lg)] sm:bg-[#111113] sm:p-6 md:p-7 space-y-4 sm:space-y-6 sm:border sm:border-white/[0.08]"
             >
+              {activeGame === 'rehab-plan' && (
+                <Suspense
+                  fallback={
+                    <div className="py-12 flex items-center justify-center">
+                      <Loader2 className="w-7 h-7 animate-spin text-teal-400" />
+                    </div>
+                  }
+                >
+                  <RehabPlanGame
+                    onBack={() => setActiveGame(null)}
+                    onWin={() => claimGameXP(8)}
+                    dailyPlaysCount={rehabPlays}
+                    maxDailyPlays={3}
+                    xpReward={xpSettings?.game_rehab_plan ?? 180}
+                  />
+                </Suspense>
+              )}
+
+              {activeGame === 'crossword' && (
+                <Suspense
+                  fallback={
+                    <div className="py-12 flex items-center justify-center">
+                      <Loader2 className="w-7 h-7 animate-spin text-amber-400" />
+                    </div>
+                  }
+                >
+                  <MedicalCrosswordGame
+                    onBack={() => setActiveGame(null)}
+                    onWin={() => claimGameXP(9)}
+                    dailyPlaysCount={crosswordPlays}
+                    maxDailyPlays={3}
+                    xpReward={xpSettings?.game_crossword ?? 200}
+                  />
+                </Suspense>
+              )}
+
+              {activeGame === 'muscle-search' && (
+                <Suspense
+                  fallback={
+                    <div className="py-12 flex items-center justify-center">
+                      <Loader2 className="w-7 h-7 animate-spin text-emerald-400" />
+                    </div>
+                  }
+                >
+                  <MuscleSearchGame
+                    onBack={() => setActiveGame(null)}
+                    onWin={() => claimGameXP(10)}
+                    dailyPlaysCount={muscleSearchPlays}
+                    maxDailyPlays={3}
+                    xpReward={xpSettings?.game_muscle_search ?? 150}
+                  />
+                </Suspense>
+              )}
+
+              {activeGame === 'anatomy-puzzle' && (
+                <Suspense
+                  fallback={
+                    <div className="py-12 flex items-center justify-center">
+                      <Loader2 className="w-7 h-7 animate-spin text-cyan-400" />
+                    </div>
+                  }
+                >
+                  <AnatomyJigsawGame
+                    onBack={() => setActiveGame(null)}
+                    onWin={() => claimGameXP(11)}
+                    dailyPlaysCount={anatomyPuzzlePlays}
+                    maxDailyPlays={3}
+                    xpReward={xpSettings?.game_anatomy_puzzle ?? 180}
+                  />
+                </Suspense>
+              )}
+
+              {activeGame === 'pt-spin' && (
+                <Suspense
+                  fallback={
+                    <div className="py-12 flex items-center justify-center">
+                      <Loader2 className="w-7 h-7 animate-spin text-emerald-400" />
+                    </div>
+                  }
+                >
+                  <PtSpinGame
+                    onBack={() => setActiveGame(null)}
+                    dailyPlaysCount={ptSpinPlays}
+                    maxDailyPlays={5}
+                    onRefreshPlays={loadDailyPlays}
+                  />
+                </Suspense>
+              )}
+
               {activeGame === 'spin' && (
                 <button
                   type="button"
@@ -643,6 +808,95 @@ export const Games: React.FC<GamesProps> = ({
                 </Suspense>
               )}
 
+              {activeGame === 'rehab-plan' && (
+                <Suspense
+                  fallback={
+                    <div className="py-12 flex items-center justify-center">
+                      <Loader2 className="w-7 h-7 animate-spin text-teal-400" />
+                    </div>
+                  }
+                >
+                  <RehabPlanGame
+                    onBack={() => setActiveGame(null)}
+                    onWin={() => claimGameXP(8)}
+                    dailyPlaysCount={rehabPlays}
+                    maxDailyPlays={3}
+                    xpReward={xpSettings?.game_rehab_plan ?? 180}
+                  />
+                </Suspense>
+              )}
+
+              {activeGame === 'crossword' && (
+                <Suspense
+                  fallback={
+                    <div className="py-12 flex items-center justify-center">
+                      <Loader2 className="w-7 h-7 animate-spin text-amber-400" />
+                    </div>
+                  }
+                >
+                  <MedicalCrosswordGame
+                    onBack={() => setActiveGame(null)}
+                    onWin={() => claimGameXP(9)}
+                    dailyPlaysCount={crosswordPlays}
+                    maxDailyPlays={3}
+                    xpReward={xpSettings?.game_crossword ?? 200}
+                  />
+                </Suspense>
+              )}
+
+              {activeGame === 'muscle-search' && (
+                <Suspense
+                  fallback={
+                    <div className="py-12 flex items-center justify-center">
+                      <Loader2 className="w-7 h-7 animate-spin text-emerald-400" />
+                    </div>
+                  }
+                >
+                  <MuscleSearchGame
+                    onBack={() => setActiveGame(null)}
+                    onWin={() => claimGameXP(10)}
+                    dailyPlaysCount={muscleSearchPlays}
+                    maxDailyPlays={3}
+                    xpReward={xpSettings?.game_muscle_search ?? 150}
+                  />
+                </Suspense>
+              )}
+
+              {activeGame === 'anatomy-puzzle' && (
+                <Suspense
+                  fallback={
+                    <div className="py-12 flex items-center justify-center">
+                      <Loader2 className="w-7 h-7 animate-spin text-cyan-400" />
+                    </div>
+                  }
+                >
+                  <AnatomyJigsawGame
+                    onBack={() => setActiveGame(null)}
+                    onWin={() => claimGameXP(11)}
+                    dailyPlaysCount={anatomyPuzzlePlays}
+                    maxDailyPlays={3}
+                    xpReward={xpSettings?.game_anatomy_puzzle ?? 180}
+                  />
+                </Suspense>
+              )}
+
+              {activeGame === 'pt-spin' && (
+                <Suspense
+                  fallback={
+                    <div className="py-12 flex items-center justify-center">
+                      <Loader2 className="w-7 h-7 animate-spin text-emerald-400" />
+                    </div>
+                  }
+                >
+                  <PtSpinGame
+                    onBack={() => setActiveGame(null)}
+                    dailyPlaysCount={ptSpinPlays}
+                    maxDailyPlays={5}
+                    onRefreshPlays={loadDailyPlays}
+                  />
+                </Suspense>
+              )}
+
               {activeGame === 'spin' && (
                 <Suspense
                   fallback={
@@ -667,12 +921,12 @@ export const Games: React.FC<GamesProps> = ({
               const isEntryExhausted = (entry: (typeof GAME_CATALOG)[number]) => {
                 if (entry.key === 'spin') return hasSpunToday;
                 const used = getPlays(entry.key) ?? 0;
-                return used >= 3;
+                return used >= getMaxPlays(entry.key);
               };
 
               let featuredKey: SingleGameKey | null = null;
               if (selectedCategory === 'all') {
-                const candidate = FEATURED_PRIORITY.find((k) => (getPlays(k) ?? 0) < 3);
+                const candidate = FEATURED_PRIORITY.find((k) => (getPlays(k) ?? 0) < getMaxPlays(k));
                 if (candidate) featuredKey = candidate;
                 else if (!hasSpunToday) featuredKey = 'spin';
               }
@@ -798,7 +1052,8 @@ export const Games: React.FC<GamesProps> = ({
                   {featuredEntry && (() => {
                     const isSpin = featuredEntry.key === 'spin';
                     const used = getPlays(featuredEntry.key);
-                    const isPractice = !isSpin && (used ?? 0) >= 3 && featuredEntry.practiceSupported;
+                    const max = getMaxPlays(featuredEntry.key);
+                    const isPractice = !isSpin && (used ?? 0) >= max && featuredEntry.practiceSupported;
                     const tags =
                       featuredEntry.key === 'sudoku'
                         ? [sudokuTiersTag]
@@ -819,6 +1074,7 @@ export const Games: React.FC<GamesProps> = ({
                         isNew={featuredEntry.isNew}
                         xpLabel={getXpLabel(featuredEntry.key)}
                         used={used}
+                        max={max}
                         locked={isSpin ? hasSpunToday : false}
                         lockedLabel={isSpin ? 'لفّيت النهارده ✓' : undefined}
                         disableOnLock={isSpin}
@@ -837,7 +1093,8 @@ export const Games: React.FC<GamesProps> = ({
                       {sortedEntries.map((entry, idx) => {
                         const isSpin = entry.key === 'spin';
                         const used = getPlays(entry.key);
-                        const exhausted = isSpin ? hasSpunToday : (used ?? 0) >= 3;
+                        const max = getMaxPlays(entry.key);
+                        const exhausted = isSpin ? hasSpunToday : (used ?? 0) >= max;
                         const isPractice = !isSpin && exhausted && entry.practiceSupported;
                         const tags =
                           entry.key === 'sudoku' ? [sudokuTiersTag] : entry.tags;
@@ -858,6 +1115,7 @@ export const Games: React.FC<GamesProps> = ({
                             isNew={entry.isNew}
                             xpLabel={getXpLabel(entry.key)}
                             used={used}
+                            max={max}
                             locked={exhausted}
                             lockedLabel={
                               isSpin ? 'لفّيت النهارده ✓' : 'خلّصت محاولات اليوم'

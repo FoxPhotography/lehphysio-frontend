@@ -500,6 +500,7 @@ export const AppRouter: React.FC<AppRouterProps> = ({
           hasSpunToday={!!(user && user.last_spin_wheel_date === getLocalDateString())}
           xpSettings={xpSettings}
           dailyPlays={gamesHook.dailyPlays}
+          loadDailyPlays={gamesHook.loadDailyPlays}
         />
       );
     case 'play-game':
