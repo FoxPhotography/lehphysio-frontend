@@ -1,15 +1,23 @@
 import React, { useEffect } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
-import { X, Check, Lock } from 'lucide-react';
+import { X, Check, Lock, Flame, RotateCcw } from 'lucide-react';
 import { STREAK_LADDER, getStreakTheme, nextTierLine } from '../../utils/streakTheme';
 import { StreakFlame, StreakNameplate, StreakName } from './Streak';
 import { daysLabel } from '../../utils/format';
+import type { StreakRestoreStatus } from '../../types';
 
 /**
  * Tap the streak card → full sentence + every tier with how it looks, the day
  * it starts and how many days are left, so people can see what's coming.
  */
-export const StreakLadderModal: React.FC<{ open: boolean; onClose: () => void; days: number; username?: string }> = ({ open, onClose, days, username }) => {
+export const StreakLadderModal: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  days: number;
+  username?: string;
+  streakRestore?: StreakRestoreStatus | null;
+  onRestoreStreak?: () => void;
+}> = ({ open, onClose, days, username, streakRestore, onRestoreStreak }) => {
   const d = Math.max(0, Number(days) || 0);
   const theme = getStreakTheme(d);
   const next = STREAK_LADDER.find(t => t.min > d) || null;
@@ -123,8 +131,38 @@ export const StreakLadderModal: React.FC<{ open: boolean; onClose: () => void; d
             </div>
 
             <p className="mt-4 text-2xs font-semibold text-zinc-500 leading-relaxed">
-              ادخل كل يوم عشان الستريك يكبر. لو فوّت يوم كامل الستريك بيرجع من الأول ويرجع لونك عادي.
+              ادخل كل يوم عشان الستريك يكبر. لو فوّت يوم تقدر تسترجع الستريك حسب رتبتك: نازل تدريب (1/شهر)، ثيرابيست (2/شهر)، الاستشاري (3/شهر)، فحل الفيزيو (4/شهر).
             </p>
+            {streakRestore && (
+              <div className="mt-3 rounded-2xl border border-amber-500/25 bg-gradient-to-br from-amber-500/10 via-zinc-900/60 to-orange-500/5 p-3.5 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-black text-amber-300 flex items-center gap-1.5">
+                    <Flame className="w-3.5 h-3.5 shrink-0" />
+                    <span>رصيد استرجاع الستريك الشهري</span>
+                  </p>
+                  <p className="text-[11px] font-bold text-zinc-400 mt-0.5">
+                    {streakRestore.limit <= 0
+                      ? 'رتبة مستجد مبتفتحش الاسترجاع — اوصل لرتبة نازل تدريب (5,000 XP)'
+                      : streakRestore.restorable_days >= 2
+                        ? `متاح استرجاع ${daysLabel(streakRestore.restorable_days)} · متبقي ${streakRestore.remaining}/${streakRestore.limit} الشهر ده`
+                        : `متبقي لك ${streakRestore.remaining} من ${streakRestore.limit} محاولات الشهر ده`}
+                  </p>
+                </div>
+                {streakRestore.can_restore && onRestoreStreak && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onRestoreStreak();
+                    }}
+                    className="shrink-0 px-3 py-2 rounded-xl bg-gradient-to-r from-brand-orange to-amber-400 text-black text-xs font-black flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform shadow-orange-glow"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>استرجع</span>
+                  </button>
+                )}
+              </div>
+            )}
           </m.div>
         </m.div>
       )}

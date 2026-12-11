@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
-import { X, Check, Lock, Sparkles } from 'lucide-react';
-import { RANKS, rankProgress } from '../../utils/ranks';
+import { X, Check, Lock, Sparkles, Flame } from 'lucide-react';
+import { RANKS, rankProgress, getRestoreLimitForTier } from '../../utils/ranks';
 
 interface RankLadderModalProps {
   open: boolean;
@@ -149,6 +149,23 @@ export const RankLadderModal: React.FC<RankLadderModalProps> = ({ open, onClose,
                       <p className="text-2xs font-bold text-zinc-300/80 tabular-nums" dir="ltr">
                         {r.min === 0 ? 'البداية (0 XP)' : `${r.min.toLocaleString('en-US')} XP`}
                       </p>
+                      {(() => {
+                        const quota = getRestoreLimitForTier(r.tier);
+                        return (
+                          <p className={`mt-1 inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full border ${
+                            quota > 0
+                              ? 'bg-orange-500/15 border-orange-500/30 text-amber-300'
+                              : 'bg-white/5 border-white/10 text-zinc-400'
+                          }`}>
+                            <Flame className="w-3 h-3 shrink-0" />
+                            <span>
+                              {quota > 0
+                                ? `استرجاع الستريك: ${quota} ${quota === 1 ? 'مرة' : 'مرات'} / شهر`
+                                : 'بدون استرجاع ستريك'}
+                            </span>
+                          </p>
+                        );
+                      })()}
                     </div>
                     <div className="shrink-0 text-end">
                       {isCurrent ? (

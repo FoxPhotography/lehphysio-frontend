@@ -4,7 +4,7 @@ import type React from 'react';
  * (profile, public profile, leaderboard nameplates, home, stats) reads its
  * colours from here so they always match.
  */
-export type StreakTierKey = 'none' | 'spark' | 'gold' | 'plasma' | 'supernova';
+export type StreakTierKey = 'none' | 'spark' | 'gold' | 'plasma' | 'supernova' | 'phoenix';
 
 export interface StreakTheme {
   key: StreakTierKey;
@@ -28,8 +28,12 @@ export interface StreakTheme {
 
 const TIERS: (StreakTheme & { min: number })[] = [
   {
+    key: 'phoenix', min: 30, name: 'إنفيرنو', tagline: 'مفيش بعدك 👑',
+    c1: '#6b0014', c2: '#ff1744', c3: '#ffd6de', glow: '255 23 68', text: '#fda4af', intensity: 1.25, next: null,
+  },
+  {
     key: 'supernova', min: 15, name: 'سوبرنوفا', tagline: 'فحل',
-    c1: '#0040ff', c2: '#00d4ff', c3: '#e6ffff', glow: '0 200 255', text: '#67e8f9', intensity: 1, next: null,
+    c1: '#0040ff', c2: '#00d4ff', c3: '#e6ffff', glow: '0 200 255', text: '#67e8f9', intensity: 1, next: { name: 'إنفيرنو', at: 30 },
   },
   {
     key: 'plasma', min: 7, name: 'بلازما', tagline: 'ولعة ومحدش قدك',

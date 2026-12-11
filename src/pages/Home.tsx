@@ -4,6 +4,7 @@ import { cld } from '../utils/image';
 import { HighlightWrapper } from '../components/notifications/HighlightWrapper';
 import { useNotifications } from '../context/NotificationContext';
 import { StreakChip } from '../components/streak/Streak';
+import { StreakRestoreBanner } from '../components/streak/StreakRestoreBanner';
 import { m } from 'framer-motion';
 import { 
   Gift, 
@@ -274,6 +275,8 @@ export const Home: React.FC<HomeProps> = ({
           trailing={<ChevronLeft className="relative rtl:-scale-x-100 w-4 h-4 text-zinc-400 group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5 transition-transform" />}
         />
       </section>
+
+      <StreakRestoreBanner />
 
       {/* Quick XP actions grid */}
       <QuickActions

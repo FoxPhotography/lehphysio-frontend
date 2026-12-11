@@ -7,6 +7,7 @@ import PixelSnow from './PixelSnow';
 import FireGoalBackground from './FireGoalBackground';
 import PlasmaEnergy from './PlasmaEnergy';
 import ShadowVoid from './ShadowVoid';
+import PhoenixAuraCanvas from './PhoenixAuraCanvas';
 import { KittyAuraBackground } from './KittyAuraBackground';
 
 /** Equipped shop cosmetic (if any) wins over the automatic streak colours. */
@@ -27,6 +28,13 @@ const SPARKLES = Array.from({ length: 10 }, (_, i) => ({
   delay: -((i * 11) % 30) / 10,
   size: 6 + ((i * 5) % 7),
 }));
+const PHOENIX_GLINTS = [
+  { left: '8%', top: '18%', size: 11, dur: 2.8, delay: 0.1 },
+  { left: '86%', top: '22%', size: 12, dur: 3.1, delay: 0.9 },
+  { left: '18%', top: '70%', size: 9, dur: 2.6, delay: 1.5 },
+  { left: '78%', top: '72%', size: 10, dur: 3.3, delay: 0.4 },
+  { left: '50%', top: '14%', size: 13, dur: 3.5, delay: 1.9 },
+];
 
 export const ButterflySvg = () => (
   <svg viewBox="0 0 24 20" width="100%" height="100%" fill="none" className="butterfly-svg">
@@ -373,6 +381,31 @@ export const PackageParticles: React.FC<{ themeKey: string; compact?: boolean }>
     );
   }
 
+  // 8b. Eternal Crimson Inferno (30+ days) — scarlet-ruby & white-hot glints
+  if (themeKey === 'phoenix') {
+    return (
+      <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+        {PHOENIX_GLINTS.slice(0, compact ? 3 : 5).map((g, i) => (
+          <span
+            key={i}
+            className={i % 2 === 0 ? 'streak-diamond-particle' : 'streak-holo-particle'}
+            style={{
+              left: g.left,
+              top: g.top,
+              width: compact ? `${Math.max(8, g.size - 2)}px` : `${g.size}px`,
+              height: compact ? `${Math.max(8, g.size - 2)}px` : `${g.size}px`,
+              color: i % 2 === 0 ? '#ff4d6d' : '#ffd6de',
+              ['--dur' as any]: `${g.dur}s`,
+              ['--delay' as any]: `${g.delay}s`,
+            }}
+          >
+            {i % 2 === 0 ? <CosmicStarSvg /> : <DiamondGlintSvg />}
+          </span>
+        ))}
+      </span>
+    );
+  }
+
   // 8. Supernova / برق أزرق كهربائي
   if (themeKey === 'supernova') {
     return (
@@ -475,6 +508,7 @@ export const StreakFlame: React.FC<{ days: number; size?: number; className?: st
   const t = themeFor(days);
   const id = useId().replace(/:/g, '');
   const off = t.key === 'none';
+  const isPhoenix = t.key === 'phoenix';
   // Small flames (chips, chat names, lists) stay still — dozens of them animating is what makes weak phones lag.
   // Bigger ones flicker with a cheap CSS transform; the glow is a static gradient, not a filter.
   const animate = !off && size >= 22;
@@ -489,7 +523,7 @@ export const StreakFlame: React.FC<{ days: number; size?: number; className?: st
     >
       <defs>
         <radialGradient id={`g${id}`} cx="50%" cy="62%" r="50%">
-          <stop offset="0%" stopColor={`rgb(${t.glow})`} stopOpacity={off ? 0 : 0.55} />
+          <stop offset="0%" stopColor={`rgb(${t.glow})`} stopOpacity={off ? 0 : isPhoenix ? 0.72 : 0.55} />
           <stop offset="100%" stopColor={`rgb(${t.glow})`} stopOpacity="0" />
         </radialGradient>
         <linearGradient id={`o${id}`} x1="0%" y1="100%" x2="0%" y2="0%">
@@ -509,6 +543,21 @@ export const StreakFlame: React.FC<{ days: number; size?: number; className?: st
         </linearGradient>
       </defs>
       <circle cx="50" cy="62" r="50" fill={`url(#g${id})`} />
+      {isPhoenix && (
+        <g opacity="0.9">
+          <path
+            className="sf-wing-l"
+            d="M36 74 C16 68 6 50 11 26 C18 40 24 46 36 52 Z"
+            fill={`url(#o${id})`}
+          />
+          <path
+            className="sf-wing-r"
+            d="M64 74 C84 68 94 50 89 26 C82 40 76 46 64 52 Z"
+            fill={`url(#o${id})`}
+          />
+          <circle cx="50" cy="54" r="38" fill="none" stroke={t.c3} strokeOpacity="0.35" strokeWidth="1.4" strokeDasharray="10 6" />
+        </g>
+      )}
       <path className="sf-o" d="M50,95 C70,95 85,80 82,58 C80,38 65,30 50,2 C35,30 20,38 18,58 C15,80 30,95 50,95 Z" fill={`url(#o${id})`} />
       <path className="sf-m" d="M50,90 C65,90 75,78 72,58 C70,40 60,32 50,15 C40,32 30,40 28,58 C25,78 35,90 50,90 Z" fill={`url(#m${id})`} />
       <path className="sf-i" d="M50,85 C60,85 68,75 66,58 C64,42 58,35 50,28 C42,35 36,42 34,58 C32,75 40,85 50,85 Z" fill={`url(#i${id})`} />
@@ -539,7 +588,7 @@ export const StreakChip: React.FC<{
       type={onClick ? 'button' : undefined}
       onClick={onClick}
       style={streakVars(t)}
-      className={`streak-chip ${off ? 'streak-chip--off' : ''} relative inline-flex items-center rounded-full font-black whitespace-nowrap ${dims.pad} ${onClick ? 'cursor-pointer active:scale-95 transition-transform' : ''} ${className}`}
+      className={`streak-chip ${off ? 'streak-chip--off' : t.key === 'phoenix' ? 'streak-chip--phoenix' : ''} relative inline-flex items-center rounded-full font-black whitespace-nowrap ${dims.pad} ${onClick ? 'cursor-pointer active:scale-95 transition-transform' : ''} ${className}`}
     >
       <StreakFlame days={days} size={dims.flame} />
       <span className="relative" style={{ color: off ? '#a1a1aa' : t.text }}>
@@ -561,12 +610,17 @@ export const StreakAura: React.FC<{ days: number; density?: 'full' | 'lite'; cla
   const emberCount = density === 'lite' ? Math.round(4 + t.intensity * 4) : Math.round(6 + t.intensity * 8);
   const showSparkles = override
     ? override.fx === 'stars' || override.fx === 'shine' || override.fx === 'holo'
-    : t.key === 'supernova' || t.key === 'plasma';
+    : t.key === 'phoenix' || t.key === 'supernova' || t.key === 'plasma';
   return (
     <div aria-hidden className={`streak-aura streak-aura--${t.key}${fxClass(override)} ${className}`} style={streakVars(t)}>
       <div className="streak-aura__glow" />
       <div className="streak-aura__ring" />
       {density === 'full' && <div className="streak-aura__ring streak-aura__ring--rev" />}
+      {t.key === 'phoenix' && (
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-0">
+          <PhoenixAuraCanvas variant={density === 'full' ? 'full' : 'compact'} opacity={density === 'full' ? 0.96 : 0.85} />
+        </div>
+      )}
       {t.key === 'plasma' && (
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-0">
           <PlasmaEnergy variant={density === 'full' ? 'full' : 'compact'} opacity={0.95} />
@@ -639,7 +693,7 @@ export const StreakAura: React.FC<{ days: number; density?: 'full' | 'lite'; cla
       </div>
       {showSparkles && density === 'full' && (
         <div className="streak-aura__sparkles">
-          {SPARKLES.slice(0, t.key === 'supernova' || override?.fx === 'stars' || override?.fx === 'holo' ? 10 : 6).map((s, i) => (
+          {SPARKLES.slice(0, t.key === 'phoenix' || t.key === 'supernova' || override?.fx === 'stars' || override?.fx === 'holo' ? 10 : 6).map((s, i) => (
             <span key={i} style={{ left: s.x, top: s.y, width: s.size, height: s.size, animationDelay: `${s.delay}s` }} />
           ))}
         </div>
@@ -668,7 +722,7 @@ export const StreakNameplate: React.FC<{
   }
   const embers = override
     ? (override.fx === 'embers' || override.fx === 'stars' || override.fx === 'holo' || override.fx === 'shine' ? 5 : 0)
-    : t.key === 'supernova' ? 6 : t.key === 'plasma' ? 4 : 0;
+    : t.key === 'phoenix' ? 8 : t.key === 'supernova' ? 6 : t.key === 'plasma' ? 4 : 0;
   return (
     <div
       {...rest}
@@ -678,6 +732,11 @@ export const StreakNameplate: React.FC<{
       <span aria-hidden className="streak-plate__bg" />
       <span aria-hidden className="streak-plate__sheen" />
       <span aria-hidden className="streak-plate__edge" />
+      {t.key === 'phoenix' && (
+        <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-0">
+          <PhoenixAuraCanvas variant="compact" opacity={0.92} />
+        </span>
+      )}
       {t.key === 'plasma' && (
         <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-0">
           <PlasmaEnergy variant="compact" opacity={0.85} />
@@ -769,7 +828,7 @@ export const StreakName: React.FC<{ days: number; children: React.ReactNode; cla
   const t = override || themeFor(days);
   if (!override && t.key === 'none') return <span className={className}>{children}</span>;
   return (
-    <span className={`streak-text${fxClass(override)} ${className}`} style={streakVars(t)}>
+    <span className={`streak-text${!override && t.key === 'phoenix' ? ' streak-text--phoenix' : ''}${fxClass(override)} ${className}`} style={streakVars(t)}>
       {children}
     </span>
   );
@@ -783,11 +842,16 @@ export const StreakBubbleLayers: React.FC<{ days: number; override?: Override }>
   const t = override || themeFor(days);
   const embers = override
     ? (override.fx === 'flow' ? 0 : 3)
-    : t.key === 'supernova' ? 4 : t.key === 'plasma' ? 3 : 0;
+    : t.key === 'phoenix' ? 5 : t.key === 'supernova' ? 4 : t.key === 'plasma' ? 3 : 0;
   return (
     <>
       <span aria-hidden className="streak-plate__bg" />
       <span aria-hidden className="streak-plate__sheen" />
+      {t.key === 'phoenix' && (
+        <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-0">
+          <PhoenixAuraCanvas variant="compact" opacity={0.92} />
+        </span>
+      )}
       {t.key === 'plasma' && (
         <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] z-0">
           <PlasmaEnergy variant="compact" opacity={0.85} />

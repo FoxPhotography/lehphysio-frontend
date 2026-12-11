@@ -33,6 +33,7 @@ import {
 import { copyToClipboard } from '../utils/helpers';
 import { ChangeUsernameModal, UsernameAuthMethod } from '../components/profile/ChangeUsernameModal';
 import { StreakLadderModal } from '../components/streak/StreakLadder';
+import { StreakRestoreBanner } from '../components/streak/StreakRestoreBanner';
 import { daysLabel } from '../utils/format';
 import { UserAvatar } from '../components/UserAvatar';
 import { usePresenceOptional } from '../context/PresenceContext';
@@ -141,7 +142,7 @@ export const Profile: React.FC<ProfileProps> = ({
 }) => {
   if (!user) return null;
 
-  const { getFlameTier, changePage, deferredPrompt, handleInstallPWA, isStandalone, setShowIOSInstall, showToast: showToastCtx, token, showConfirm, fetchUserProfile, xpSettings } = useAuth();
+  const { getFlameTier, changePage, deferredPrompt, handleInstallPWA, isStandalone, setShowIOSInstall, showToast: showToastCtx, token, showConfirm, fetchUserProfile, xpSettings, restoreBrokenStreak } = useAuth();
   const inviteBonusXp = xpSettings?.app_invite_bonus ?? 1000;
   const inviteBonusText = Number(inviteBonusXp).toLocaleString('en-US');
   const presenceCtx = usePresenceOptional();
@@ -649,12 +650,28 @@ export const Profile: React.FC<ProfileProps> = ({
               <p className="text-2xs text-zinc-400 truncate">
                 الستريك{streakTheme.key !== 'none' && <> · <span className="font-black" style={{ color: streakTheme.text }}>{streakTheme.name}</span></>}
               </p>
-              <p className="text-lg font-black text-white leading-tight truncate">{daysLabel(streak)}</p>
+              <p className="text-lg font-black text-white leading-tight truncate flex items-center gap-1.5">
+                <span>{daysLabel(streak)}</span>
+                {user.streak_restore?.can_restore && (
+                  <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-amber-400 text-black animate-pulse">
+                    استرجاع!
+                  </span>
+                )}
+              </p>
               <p className="text-[10px] font-bold leading-snug text-zinc-500 truncate" title={nextTierLine(streakTheme, streak)}>{nextTierLine(streakTheme, streak).replace(/^فاضلك /, '')}</p>
             </div>
           </button>
-          <StreakLadderModal open={showStreakLadder} onClose={() => setShowStreakLadder(false)} days={streak} username={user.username} />
+          <StreakLadderModal
+            open={showStreakLadder}
+            onClose={() => setShowStreakLadder(false)}
+            days={streak}
+            username={user.username}
+            streakRestore={user.streak_restore}
+            onRestoreStreak={() => void restoreBrokenStreak()}
+          />
         </div>
+
+        <StreakRestoreBanner compact onOpenRanks={() => setShowRankLadder(true)} className="mb-3" />
 
         {/* ── Invite Friends Card (+1,000 XP) ────────────────────────── */}
         <div className="rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-zinc-900/70 to-teal-500/10 p-4 mb-3">

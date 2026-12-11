@@ -10,6 +10,7 @@ import { XPPopup } from '../components/XPPopup';
 import { Toast } from '../components/Toast';
 import { UpdatePrompt } from '../components/UpdatePrompt';
 import { NotificationCenter } from '../components/notifications/NotificationCenter';
+import { StreakRestoreModal } from '../components/streak/StreakRestoreModal';
 import { useNotifications } from '../context/NotificationContext';
 
 interface MainLayoutProps {
@@ -56,6 +57,8 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
     // StreakCelebration
     streakOverlay,
     setStreakOverlay,
+    streakRestoreOverlay,
+    closeStreakRestoreOverlay,
     getFlameTier,
     triggerXpPopup,
     isOffline
@@ -335,6 +338,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
 
               <div className="relative z-10 text-center flex flex-col items-center gap-6 max-w-sm">
                 <span className={`text-2xs font-black tracking-widest px-3.5 py-1.5 rounded-full uppercase border shadow-ambient ${
+                  streakOverlay.days >= 30 ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' :
                   streakOverlay.days >= 15 ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/25' :
                   streakOverlay.days >= 7 ? 'bg-purple-500/20 text-purple-300 border-purple-500/25' :
                   streakOverlay.days >= 3 ? 'bg-yellow-500/20 text-yellow-300 border-yellow-500/25' :
@@ -455,6 +459,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
                     triggerXpPopup(streakOverlay.xpEarned);
                   }}
                   className={`w-full font-black text-sm py-4 rounded-2xl cursor-pointer active:scale-97 transition-all mt-2.5 text-center flex items-center justify-center gap-2 ${
+                    streakOverlay.days >= 30 ? 'bg-gradient-to-r from-rose-700 via-red-600 to-rose-500 text-white shadow-lg' :
                     streakOverlay.days >= 15 ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-cyan-glow hover:shadow-cyan-intense' :
                     streakOverlay.days >= 7 ? 'bg-gradient-to-r from-purple-600 to-pink-500 text-white shadow-pink-glow hover:shadow-pink-intense' :
                     streakOverlay.days >= 3 ? 'bg-gradient-to-r from-yellow-600 to-amber-500 text-black shadow-yellow-glow hover:shadow-yellow-intense' :
@@ -468,6 +473,17 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
           );
         })()}
       </AnimatePresence>
+
+      {/* Chest-style Flame Streak Restore Celebration */}
+      <StreakRestoreModal
+        open={streakRestoreOverlay.show}
+        phase={streakRestoreOverlay.phase}
+        days={streakRestoreOverlay.days}
+        mode={streakRestoreOverlay.mode}
+        remaining={streakRestoreOverlay.remaining}
+        limit={streakRestoreOverlay.limit}
+        onClose={closeStreakRestoreOverlay}
+      />
 
       {/* Toast Notification element */}
       <Toast message={toastMessage} />

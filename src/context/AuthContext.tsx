@@ -3,6 +3,8 @@ import { authService } from '../services/authService';
 import { feedCacheService } from '../services/feedCacheService';
 import { getOrCreateDeviceId } from '../utils/countdown';
 import { playChatSound, setFramesCache } from '../utils/helpers';
+import { playSound } from '../utils/soundEngine';
+import type { StreakRestorePhase } from '../components/streak/StreakRestoreModal';
 import { User, XpSettings } from '../types';
 
 interface AuthContextType {
@@ -89,6 +91,16 @@ interface AuthContextType {
     xpEarned: number;
     hasStreakBonus: boolean;
   }>>;
+  streakRestoreOverlay: {
+    show: boolean;
+    phase: StreakRestorePhase;
+    days: number;
+    mode: 'gifted' | 'restored';
+    remaining?: number;
+    limit?: number;
+  };
+  closeStreakRestoreOverlay: () => void;
+  restoreBrokenStreak: () => Promise<void>;
   getFlameTier: (days: number) => any;
   getAvatarFrameClass: () => string;
 
@@ -198,6 +210,128 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     xpEarned: number;
     hasStreakBonus: boolean;
   }>({ show: false, days: 0, xpEarned: 0, hasStreakBonus: false });
+
+  const [streakRestoreOverlay, setStreakRestoreOverlay] = useState<{
+    show: boolean;
+    phase: StreakRestorePhase;
+    days: number;
+    mode: 'gifted' | 'restored';
+    remaining?: number;
+    limit?: number;
+  }>({ show: false, phase: 'charging', days: 0, mode: 'restored' });
+
+  const restoreTimersRef = useRef<number[]>([]);
+  const restoreInProgressRef = useRef(false);
+
+  const clearRestoreTimers = () => {
+    restoreTimersRef.current.forEach((id) => window.clearTimeout(id));
+    restoreTimersRef.current = [];
+  };
+
+  useEffect(() => () => clearRestoreTimers(), []);
+
+  const closeStreakRestoreOverlay = () => {
+    clearRestoreTimers();
+    setStreakRestoreOverlay((prev) => ({ ...prev, show: false }));
+  };
+
+  const playRestoreCelebrationSequence = (
+    days: number,
+    mode: 'gifted' | 'restored',
+    remaining?: number,
+    limit?: number
+  ) => {
+    clearRestoreTimers();
+    setStreakRestoreOverlay({
+      show: true,
+      phase: 'charging',
+      days,
+      mode,
+      remaining,
+      limit,
+    });
+    playSound('round_start');
+
+    const t1 = window.setTimeout(() => {
+      setStreakRestoreOverlay((prev) => ({ ...prev, phase: 'burst' }));
+      playSound(days >= 15 ? 'jackpot' : 'reward');
+      const t2 = window.setTimeout(() => {
+        setStreakRestoreOverlay((prev) => ({ ...prev, phase: 'revealed' }));
+      }, 380);
+      restoreTimersRef.current.push(t2);
+    }, 1080);
+    restoreTimersRef.current.push(t1);
+  };
+
+  const restoreBrokenStreak = async () => {
+    if (!token || restoreInProgressRef.current) return;
+    restoreInProgressRef.current = true;
+    clearRestoreTimers();
+
+    const previewDays = user?.streak_restore?.restorable_days || user?.streak_count || 2;
+    setStreakRestoreOverlay({
+      show: true,
+      phase: 'charging',
+      days: previewDays,
+      mode: 'restored',
+    });
+    playSound('round_start');
+
+    try {
+      const [res] = await Promise.all([
+        authService.restoreStreak(token),
+        new Promise((r) => setTimeout(r, 1080)),
+      ]);
+      const data = await res.json();
+
+      if (!res.ok) {
+        setStreakRestoreOverlay((prev) => ({ ...prev, show: false }));
+        showToast(data.error || 'معرفناش نسترجع الستريك.');
+        playSound('wrong');
+        if (res.status === 400 || res.status === 409) {
+          fetchUserProfile();
+        }
+        return;
+      }
+
+      const restoredDays = Number(data.streak_count) || previewDays;
+      setUser((prev: any) => {
+        if (!prev) return prev;
+        const nextUser = {
+          ...prev,
+          streak_count: restoredDays,
+          last_login_date: data.last_login_date || prev.last_login_date,
+          streak_restore: data.streak_restore || prev.streak_restore,
+        };
+        const uid = prev.id || (prev as any)._id;
+        if (uid) {
+          feedCacheService.set(`user_profile_${uid}`, nextUser);
+        }
+        return nextUser;
+      });
+
+      setStreakRestoreOverlay({
+        show: true,
+        phase: 'burst',
+        days: restoredDays,
+        mode: 'restored',
+        remaining: data.streak_restore?.remaining,
+        limit: data.streak_restore?.limit,
+      });
+      playSound(restoredDays >= 15 ? 'jackpot' : 'reward');
+
+      const tReveal = window.setTimeout(() => {
+        setStreakRestoreOverlay((prev) => ({ ...prev, phase: 'revealed' }));
+      }, 380);
+      restoreTimersRef.current.push(tReveal);
+    } catch {
+      setStreakRestoreOverlay((prev) => ({ ...prev, show: false }));
+      showToast('مشكلة في الاتصال.');
+      playSound('wrong');
+    } finally {
+      restoreInProgressRef.current = false;
+    }
+  };
 
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
 
@@ -391,17 +525,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           localStorage.setItem('cosmetics', JSON.stringify(data.user.unlocked_cosmetics));
         }
         if (data.rewards) {
-          const totalXpEarned = (data.rewards.daily_login ? (xpSettings.daily_login || 10) : 0) + 
-                               (data.rewards.streak_bonus ? (xpSettings.streak_bonus || 70) : 0);
-          
-          if (data.rewards.daily_login || data.rewards.streak_bonus) {
-            setStreakOverlay({
-              show: true,
-              days: data.user.streak_count || 1,
-              xpEarned: totalXpEarned,
-              hasStreakBonus: !!data.rewards.streak_bonus
-            });
-            playChatSound('win');
+          if (data.rewards.streak_restored && data.rewards.streak_restored.days > 0) {
+            playRestoreCelebrationSequence(data.rewards.streak_restored.days, 'gifted');
+          } else {
+            const totalXpEarned = (data.rewards.daily_login ? (xpSettings.daily_login || 10) : 0) + 
+                                 (data.rewards.streak_bonus ? (xpSettings.streak_bonus || 70) : 0);
+            
+            if (data.rewards.daily_login || data.rewards.streak_bonus) {
+              setStreakOverlay({
+                show: true,
+                days: data.user.streak_count || 1,
+                xpEarned: totalXpEarned,
+                hasStreakBonus: !!data.rewards.streak_bonus
+              });
+              playChatSound('win');
+            }
           }
         }
       } else {
@@ -812,6 +950,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const getFlameTier = (days: number) => {
+    if (days >= 30) {
+      return {
+        name: "إنفيرنو",
+        badge: "مفيش بعدك 👑",
+        outer: ["#6b0014", "#ff1744", "#ffd6de"],
+        mid: ["#be123c", "#ff4d6d", "#ffffff"],
+        inner: ["#fda4af", "#ffffff", "#ffffff"],
+        shadow: "drop-shadow-[0_0_75px_rgba(255,23,68,0.95)]",
+        textClass: "text-rose-300 drop-shadow-[0_0_18px_rgba(255,23,68,0.75)] font-black",
+        particleColor: "from-rose-600 to-rose-300",
+        ambientGlow: "bg-rose-600/25"
+      };
+    }
     if (days >= 15) {
       return {
         name: "سوبرنوفا",
@@ -956,7 +1107,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       showPushPrompt, setShowPushPrompt, enablePushNotifications, dismissPushPrompt,
       isSubscribed, pushLoading, isStandalone,
       showIOSInstall, setShowIOSInstall, handleInstallPWA, dismissInstallBanner, handleTogglePushNotifications, dismissIOSInstall,
-      streakOverlay, setStreakOverlay, getFlameTier, getAvatarFrameClass, handleLogout, isOffline
+      streakOverlay, setStreakOverlay, streakRestoreOverlay, closeStreakRestoreOverlay, restoreBrokenStreak, getFlameTier, getAvatarFrameClass, handleLogout, isOffline
     }}>
       {children}
     </AuthContext.Provider>

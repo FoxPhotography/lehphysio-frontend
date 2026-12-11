@@ -40,6 +40,14 @@ export const authService = {
     return res;
   },
 
+  async restoreStreak(token?: string) {
+    const res = await apiFetch('/api/rewards/restore-streak', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }, token);
+    return res;
+  },
+
   async login(form: any) {
     const res = await apiFetch('/api/auth/login', {
       method: 'POST',

@@ -248,6 +248,71 @@
 .streak-plate--supernova .streak-plate__edge {
   box-shadow: 0 0 14px #00d4ff, 0 0 24px rgba(0, 212, 255, 0.6);
 }
+
+/* ── 30-Day Eternal Cosmic Phoenix Effects ── */
+@keyframes sf-wing-l {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(-6deg) scale(1.06); }
+}
+@keyframes sf-wing-r {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(6deg) scale(1.06); }
+}
+.streak-flame--anim .sf-wing-l {
+  transform-box: view-box;
+  transform-origin: 50px 72px;
+  animation: sf-wing-l 2.2s ease-in-out infinite;
+}
+.streak-flame--anim .sf-wing-r {
+  transform-box: view-box;
+  transform-origin: 50px 72px;
+  animation: sf-wing-r 2.2s ease-in-out infinite;
+}
+.streak-chip--phoenix {
+  background: linear-gradient(125deg, rgba(107, 0, 20, 0.62), rgba(225, 29, 72, 0.34), rgba(18, 6, 12, 0.94));
+  box-shadow:
+    0 0 0 1px rgba(255, 77, 109, 0.72),
+    0 0 18px rgba(255, 23, 68, 0.5),
+    inset 0 0 10px rgba(253, 164, 175, 0.22);
+}
+.streak-bubble--phoenix {
+  border-color: rgba(255, 77, 109, 0.72) !important;
+  box-shadow:
+    0 0 22px rgba(255, 23, 68, 0.4),
+    0 0 12px rgba(190, 18, 60, 0.32),
+    inset 0 0 14px rgba(253, 164, 175, 0.16);
+}
+.streak-plate--phoenix .streak-plate__edge {
+  width: 4px;
+  background: linear-gradient(to bottom, #ffd6de, #ff1744, #9f1239, #ff4d6d);
+  box-shadow: 0 0 16px #ff1744, 0 0 28px rgba(225, 29, 72, 0.78);
+}
+.streak-plate--phoenix::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid rgba(255, 77, 109, 0.42);
+  pointer-events: none;
+  z-index: 2;
+}
+.streak-text--phoenix {
+  background-image: linear-gradient(
+    110deg,
+    #be123c 0%,
+    #ff1744 25%,
+    #fda4af 46%,
+    #ffffff 54%,
+    #fb7185 76%,
+    #ff1744 100%
+  );
+  background-size: 260% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  filter: drop-shadow(0 0 8px rgba(255, 23, 68, 0.7));
+}
 .streak-lightning-particle {
   position: absolute;
   pointer-events: none;

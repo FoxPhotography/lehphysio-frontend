@@ -135,8 +135,8 @@ export async function renderShareCard(d: ShareCardData): Promise<Blob | null> {
     ctx.beginPath(); ctx.arc(x, y, rad * 3, 0, Math.PI * 2); ctx.fill();
   }
   ctx.globalAlpha = 1;
-  if (t.key === 'plasma' || t.key === 'supernova' || t.key === 'gold') {
-    const n = t.key === 'supernova' ? 18 : t.key === 'plasma' ? 12 : 7;
+  if (t.key === 'phoenix' || t.key === 'plasma' || t.key === 'supernova' || t.key === 'gold') {
+    const n = t.key === 'phoenix' ? 24 : t.key === 'supernova' ? 18 : t.key === 'plasma' ? 12 : 7;
     for (let i = 0; i < n; i++) {
       // Keep sparkles off the name / rank / stats
       const onLeft = rand(i + 700) < 0.5;

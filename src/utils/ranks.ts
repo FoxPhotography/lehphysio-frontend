@@ -22,6 +22,10 @@ export function rankEmoji(rank: { tier?: number; emoji?: string } | null | undef
   return (t && RANKS[t - 1]?.emoji) || rank?.emoji || RANKS[0].emoji;
 }
 
+export function getRestoreLimitForTier(tier: number | null | undefined): number {
+  return Math.max(0, Math.min(4, (Number(tier) || 1) - 1));
+}
+
 export function rankProgress(totalXp: number) {
   const xp = Math.max(0, totalXp || 0);
   let index = 0;

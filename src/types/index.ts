@@ -1,3 +1,14 @@
+export interface StreakRestoreStatus {
+  restorable_days: number;
+  broken_at: string | null;
+  expires_at: string | null;
+  limit: number;
+  used: number;
+  remaining: number;
+  month: string;
+  can_restore: boolean;
+}
+
 export interface User {
   id: number;
   username: string;
@@ -9,6 +20,8 @@ export interface User {
   total_xp: number;
   weekly_xp: number;
   streak_count: number;
+  last_login_date?: string;
+  streak_restore?: StreakRestoreStatus;
   role: 'user' | 'moderator' | 'admin' | 'owner';
   has_google_linked?: boolean;
   google_id?: string | null;
