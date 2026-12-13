@@ -565,95 +565,6 @@ export const Games: React.FC<GamesProps> = ({
               exit={{ opacity: 0, y: -8 }}
               className="sm:rounded-[var(--g-radius-lg)] sm:bg-[#111113] sm:p-6 md:p-7 space-y-4 sm:space-y-6 sm:border sm:border-white/[0.08]"
             >
-              {activeGame === 'rehab-plan' && (
-                <Suspense
-                  fallback={
-                    <div className="py-12 flex items-center justify-center">
-                      <Loader2 className="w-7 h-7 animate-spin text-teal-400" />
-                    </div>
-                  }
-                >
-                  <RehabPlanGame
-                    onBack={() => setActiveGame(null)}
-                    onWin={() => claimGameXP(8)}
-                    dailyPlaysCount={rehabPlays}
-                    maxDailyPlays={3}
-                    xpReward={xpSettings?.game_rehab_plan ?? 180}
-                  />
-                </Suspense>
-              )}
-
-              {activeGame === 'crossword' && (
-                <Suspense
-                  fallback={
-                    <div className="py-12 flex items-center justify-center">
-                      <Loader2 className="w-7 h-7 animate-spin text-amber-400" />
-                    </div>
-                  }
-                >
-                  <MedicalCrosswordGame
-                    onBack={() => setActiveGame(null)}
-                    onWin={() => claimGameXP(9)}
-                    dailyPlaysCount={crosswordPlays}
-                    maxDailyPlays={3}
-                    xpReward={xpSettings?.game_crossword ?? 200}
-                  />
-                </Suspense>
-              )}
-
-              {activeGame === 'muscle-search' && (
-                <Suspense
-                  fallback={
-                    <div className="py-12 flex items-center justify-center">
-                      <Loader2 className="w-7 h-7 animate-spin text-emerald-400" />
-                    </div>
-                  }
-                >
-                  <MuscleSearchGame
-                    onBack={() => setActiveGame(null)}
-                    onWin={() => claimGameXP(10)}
-                    dailyPlaysCount={muscleSearchPlays}
-                    maxDailyPlays={3}
-                    xpReward={xpSettings?.game_muscle_search ?? 150}
-                  />
-                </Suspense>
-              )}
-
-              {activeGame === 'anatomy-puzzle' && (
-                <Suspense
-                  fallback={
-                    <div className="py-12 flex items-center justify-center">
-                      <Loader2 className="w-7 h-7 animate-spin text-cyan-400" />
-                    </div>
-                  }
-                >
-                  <AnatomyJigsawGame
-                    onBack={() => setActiveGame(null)}
-                    onWin={() => claimGameXP(11)}
-                    dailyPlaysCount={anatomyPuzzlePlays}
-                    maxDailyPlays={3}
-                    xpReward={xpSettings?.game_anatomy_puzzle ?? 180}
-                  />
-                </Suspense>
-              )}
-
-              {activeGame === 'pt-spin' && (
-                <Suspense
-                  fallback={
-                    <div className="py-12 flex items-center justify-center">
-                      <Loader2 className="w-7 h-7 animate-spin text-emerald-400" />
-                    </div>
-                  }
-                >
-                  <PtSpinGame
-                    onBack={() => setActiveGame(null)}
-                    dailyPlaysCount={ptSpinPlays}
-                    maxDailyPlays={5}
-                    onRefreshPlays={loadDailyPlays}
-                  />
-                </Suspense>
-              )}
-
               {activeGame === 'spin' && (
                 <button
                   type="button"
@@ -937,9 +848,8 @@ export const Games: React.FC<GamesProps> = ({
 
               const filteredEntries = GAME_CATALOG.filter(
                 (entry) =>
-                  selectedCategory === 'all'
-                    ? entry.key !== 'spin'
-                    : entry.category === selectedCategory
+                  entry.key !== 'spin' &&
+                  (selectedCategory === 'all' || entry.category === selectedCategory)
               ).filter((entry) => entry.key !== featuredKey);
 
               const sortedEntries = [...filteredEntries].sort(
